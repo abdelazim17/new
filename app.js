@@ -1,3 +1,5 @@
+/* مكتبة الأيقونات (icons.js): لو ما اتحملتش الموقع بيشتغل عادي من غير أيقونات الأقسام */
+window.TMI = window.TMI || { key: () => '', svg: () => '', labels: {}, keys: [] };
 /* حماية التصميم: لو ملفات الـCSS ما اتحملتش (نت ضعيف أو لحظة الرفع) بنعيد التحميل تلقائي، والصفحة مخفية لحد ما التصميم يجهز */
 (function cssGuard() {
   const root = document.documentElement, ready = () => root.classList.add('tm-ready');
@@ -223,6 +225,7 @@ function initFromData(data) {
         "اسم المتجر": "ترولي ماركت",
         "الاسم الإنجليزي": "TROLLEY MARKET",
         "مدة تبديل اسم المتجر بالثواني": "4",
+        "وقفة السلة عند كل طرف بالثواني": "3.5",
         "رمز العملة": "ج",
         "وصف الموقع": "كل طلبات البيت لحد البيت",
         "أيقونة الموقع": "images/tm-icon.png",
@@ -370,6 +373,10 @@ async function runCheck(data) {
     bundlesData.concat(rowsOf('باقات العروض').filter(r => str(r['الباقة']))).forEach(r => parseBundleNames(r).forEach(x => { if (seen[x] && seen[x].length > 1) warn.push(`باقة «${str(r['الباقة'])}»: المنتج «${x}» مكتوب ${seen[x].length} مرات في الأقسام — الباقة هتاخد أول واحد`); if (!seen[x]) warn.push(`باقة «${str(r['الباقة'])}»: المنتج «${x}» مش موجود في أي قسم ظاهر`); }));
     if (!allOffers.length) warn.push('مفيش أي منتج في «عروض اليوم» (اكتب نعم في عمود عروض اليوم)');
     if (!getCleanPhone(S['رقم الواتساب'])) bad.push('رقم الواتساب فاضي في الإعدادات — الطلبات مش هتتبعت');
+    ['رابط فيسبوك', 'رابط إنستجرام', 'رابط تيك توك', 'رابط يوتيوب', 'رابط تيليجرام', 'رابط تويتر', 'رابط الخريطة'].forEach(k => { const v = str(S[k]); if (v && !/^https?:\/\//i.test(v)) warn.push(`«${k}» مكتوب بس مش بيبدأ بـ https:// فأيقونته مش هتظهر في الفوتر`); });
+    { const ph = str(S['رقم التليفون المعروض']); if (ph && ph.replace(/\D/g, '').length < 7) warn.push('«رقم التليفون المعروض» مش رقم تليفون صالح — هيظهر سطر عادي من غير زرار اتصال أو نسخ'); }
+    const httpImgs = []; ['السلايدر', 'أقسام سريعة', 'البنرات', 'مجلة العروض', 'الطلبات الجاهزة'].concat(catSheets).forEach(n => rowsOf(n).forEach(r => { Object.keys(r).forEach(h => { if (/^صورة/.test(h) && /^http:\/\//i.test(str(r[h]))) httpImgs.push(`${n}: ${str(r[h]).slice(0, 60)}`); }); }));
+    httpImgs.slice(0, 8).forEach(x => bad.push(`رابط صورة بيبدأ بـ http:// (المتصفح بيمنعه، لازم https://) — ${x}`));
     ['السلايدر', 'أقسام سريعة', 'البنرات', 'مجلة العروض'].forEach(n => rowsOf(n).forEach(r => { if (str(r['صورة']) && !/^https?:/.test(str(r['صورة']))) imgs.add(str(r['صورة'])); }));
     ['أيقونة الموقع', 'صورة الهيرو', 'صورة الهيرو (موبايل)', 'صورة المنتج الافتراضية'].forEach(k => { if (str(S[k]) && str(S[k]) !== 'images/tm-icon.png') imgs.add(str(S[k])); });   // الأساسية بتتفحص تحت كتحذير
     const exists = (u) => fetch(u, { method: 'HEAD' }).then(r => r.ok && !/text\/html/i.test(r.headers.get('content-type') || '')).catch(() => false);   // لو الاستضافة رجّعت صفحة الموقع (HTML) بدل الصورة يبقى الصورة ناقصة
@@ -391,7 +398,7 @@ function applySettings() {
     $('logo-name').textContent = name;
     $('logo-en').textContent = str(S['الاسم الإنجليزي']) || 'TROLLEY MARKET';
     applySEO(name);
-    document.documentElement.style.setProperty('--swap', (Math.max(2, num(S['مدة تبديل اسم المتجر بالثواني']) || 4) * 2) + 's');
+    applyLogoTiming();
     // الألوان من الإكسيل (أي لون ناقص أو غلط بيتجاهل ويفضل الافتراضي)
     const hex = (v) => { const m = /^#?([0-9a-f]{6})$/i.exec(str(v)); return m ? '#' + m[1] : null; };
     const root = document.documentElement.style;
@@ -680,7 +687,7 @@ function parseBundle(r) {
 function bundlesHTML() {
     if (isNo(S['إظهار باقات العروض']) || !bundlesData.length) return '';
     const c = esc(cur());
-    return `<section class="bundles"><div class="section-header sh-offer" data-pt="1"><i class="fas fa-gift fx-cico-i"></i><h3>باقات العروض</h3></div><div class="bundles-grid">${bundlesData.map((r, i) => { const b = parseBundle(r), save = Math.round(b.old - b.price);
+    return `<section class="bundles"><div class="section-header sh-offer" data-pt="1">${TMI.svg('gift','fx-cico-i')}<h3>باقات العروض</h3></div><div class="bundles-grid">${bundlesData.map((r, i) => { const b = parseBundle(r), save = Math.round(b.old - b.price);
         return `<article class="bundle"><div class="bundle-top"><h3>${esc(b.name)}</h3>${save > 0 ? `<span class="bundle-save">وفّر ${fmt(save)} ${c}</span>` : ''}</div>${b.desc ? `<p class="bundle-desc">${esc(b.desc)}</p>` : ''}<ul>${b.items.map(it => `<li><span>${esc(it.name)}</span><b>× ${it.qty}</b></li>`).join('')}</ul><div class="bundle-foot"><div>${save > 0 ? `<s>${fmt(b.old)} ${c}</s>` : ''}<strong>${fmt(b.price)} ${c}</strong></div><button class="bundle-add" data-bundle="${i}" ${b.ok ? '' : 'disabled'}>${b.ok ? 'أضف الباقة للسلة' : 'غير متاحة حالياً'}</button></div></article>`; }).join('')}</div></section>`;
 }
 document.addEventListener('click', (e) => {
@@ -695,13 +702,28 @@ function renderCatalog() {
     if (!catalogData.length) { c.innerHTML = bh || '<p>لا توجد صور في مجلة العروض حالياً.</p>'; return; }
     const rows = catalogData.slice().sort((a, b) => num(a['رقم_الصفحة']) - num(b['رقم_الصفحة']));
     c.innerHTML = `<div class="mag2">
-        <div class="section-header sh-offer" data-pt="1"><i class="fas fa-tags fx-cico-i"></i><h3>${esc(str(S['اسم صفحة المجلة']) || 'العروض')}</h3></div>
+        <div class="section-header sh-offer" data-pt="1">${TMI.svg('tag','fx-cico-i')}<h3>${esc(str(S['اسم صفحة المجلة']) || 'العروض')}</h3></div>
         <div class="mag-stack">${rows.map((p, i) => `<figure class="mag2-page"><img src="${esc(p['صورة'] || artSvg(800, 1130))}" alt="صفحة ${i + 1}" data-action="lightbox" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async"></figure>`).join('')}</div>
     </div>` + bh;
 }
 
 /* ---------- بيانات جوجل (JSON-LD): محل بقالة بيوصّل لمناطق. المناطق من شيت الإعدادات «مناطق التوصيل» (غيّرها براحتك: فيصل ← الجيزة ← مصر) ---------- */
 const SITE_URL = 'https://trolley-market.page';
+/* حركة السلة في اللوجو: بتمشي بسرعة ثابتة (مدة المشوار = 0.9375 × «مدة تبديل اسم المتجر بالثواني»، يعني 3.75 ث) وبعدين بتقف وتلف «وقفة السلة عند كل طرف» (افتراضي 3.5 ث) وترجع. الدورة = مشوارين + وقفتين، وكل الـkeyframes بتتبني هنا بالنسب الصح */
+function applyLogoTiming() {
+    const sw = Math.max(2, num(S['مدة تبديل اسم المتجر بالثواني']) || 4), pv = str(S['وقفة السلة عند كل طرف بالثواني']);
+    const P = pv === '' ? 3.5 : Math.min(10, Math.max(0, parseFloat(pv.replace(',', '.')) || 0)), M = sw * 0.9375, T = 2 * M + 2 * P;
+    document.documentElement.style.setProperty('--swap', T.toFixed(2) + 's');
+    const pc = (t) => (Math.min(100, Math.max(0, t / T * 100))).toFixed(3) + '%';
+    const R = 'translate(calc(-50% + var(--dx,0px)),-50%)', Lf = 'translate(-50%,-50%)';
+    const t0 = Math.min(0.05, P * 0.1), t1 = Math.min(0.22, P * 0.4);   // لفّة العربة (أقل من ربع ثانية) في أول كل وقفة
+    const cart = [[0, R + ' scaleX(1)'], [t0, R + ' scaleX(1)'], [t1, R + ' scaleX(-1)'], [P, R + ' scaleX(-1)'], [P + M, Lf + ' scaleX(-1)'], [P + M + t0, Lf + ' scaleX(-1)'], [P + M + t1, Lf + ' scaleX(1)'], [2 * P + M, Lf + ' scaleX(1)'], [T, R + ' scaleX(1)']];
+    const kf = (name, stops, prop) => `@keyframes ${name}{${stops.map(([t, v]) => `${pc(t)}{${prop}:${v}}`).join('')}}`;
+    const hide = 'inset(0 0 0 100%)', show = 'inset(0 0 0 0)', hideE = 'inset(0 100% 0 0)';
+    const man = [[0, '#DE5718'], [P + M * 0.147, '#DE5718'], [P + M * 0.232, '#5A3114'], [2 * P + M - Math.min(0.3, P), '#5A3114'], [2 * P + M + M * 0.061, '#DE5718'], [T, '#DE5718']];
+    let el = document.getElementById('lg-kf'); if (!el) { el = document.createElement('style'); el.id = 'lg-kf'; document.head.appendChild(el); }
+    el.textContent = kf('lgCart2', cart, 'transform') + kf('lgClipA', [[0, hide], [P, hide], [P + M, show], [2 * P + M, show], [T, hide]], 'clip-path') + kf('lgClipE', [[0, show], [P, show], [P + M, hideE], [2 * P + M, hideE], [T, show]], 'clip-path') + kf('manCol', man, 'color');
+}
 function applySEO(name) {
     try {
         const old = document.getElementById('ld-store'); if (old) old.remove();
@@ -746,7 +768,7 @@ function renderReady() {
     $('rd-title').textContent = str(S['عنوان صفحة الجاهز']) || 'الطلبات الجاهزة';
     const put = (id, v, icon) => { const el = $(id), t = str(v); el.style.display = t ? '' : 'none'; el.innerHTML = t ? (icon ? `<i class="${icon}" aria-hidden="true"></i><span>${esc(t)}</span>` : esc(t)) : ''; };
     put('rd-desc', S['وصف صفحة الجاهز']); put('rd-notice', S['تنبيه الطلب المسبق'], 'fas fa-clock'); put('rd-foot', S['تنبيه الأوزان']);
-    g.innerHTML = readyData.length ? readyData.map(readyCardHTML).join('') : '<div class="rd-empty"><i class="fas fa-bowl-food" aria-hidden="true"></i><p>مفيش أصناف جاهزة متاحة دلوقتي، جرّب تاني بعد شوية.</p></div>';
+    g.innerHTML = readyData.length ? readyData.map(readyCardHTML).join('') : '<div class="rd-empty">' + TMI.svg('box') + '<p>مفيش أصناف جاهزة متاحة دلوقتي، جرّب تاني بعد شوية.</p></div>';
 }
 
 /* ---------- المنتجات ---------- */
@@ -812,7 +834,7 @@ function renderCategories(selected) {
         if (on) b.scrollIntoView({ inline: 'center', block: 'nearest' });
     });
     const box = $('categories-sections'); box.innerHTML = '';
-    if (selected === 'الكل') box.innerHTML = '<div class="section-header sh-offer sh-all" data-pt="1"><i class="fas fa-border-all fx-cico-i"></i><h3>الكل</h3></div>';
+    if (selected === 'الكل') box.innerHTML = '<div class="section-header sh-offer sh-all" data-pt="1">' + TMI.svg('all', 'fx-cico-i') + '<h3>الكل</h3></div>';
     if (fillObs) fillObs.disconnect();
     const queues = [];
     (selected === 'الكل' ? CATEGORIES : [selected]).forEach(cat => {
@@ -1293,7 +1315,7 @@ async function checkout() {
     if (mode === 'share') offerInvoice(getHist()[0], { text: m });
 }
 
-window.TM={get route(){return currentRoute},get user(){return getUser()},get S(){return S},get products(){return allProducts},get offers(){return allOffers},get cats(){return CATEGORIES},get catMeta(){return catMeta},navigate:(r)=>navigate(r),catLabel:(c)=>catLabel(c),get cart(){return cart},totals:()=>totals(),cur:()=>cur(),fmt:(n)=>fmt(n),priceInfo:(p)=>priceInfo(p),phone:()=>getCleanPhone(S['رقم الواتساب']),cleanPhone:(r)=>getCleanPhone(r),get hiddenPages(){return Array.from(HIDDEN_PAGES)},art:(w,h)=>artSvg(w,h),hrefOf:(k,x)=>{const t=tgtOf({'يودّي على':k,'منتج أو رابط':x});return targetHref(t.type,t.value)},clear(){cart=[];saveCart();updateCartUI()}};
+window.TM={get route(){return currentRoute},get user(){return getUser()},get S(){return S},get products(){return allProducts},get offers(){return allOffers},get cats(){return CATEGORIES},get catMeta(){return catMeta},navigate:(r)=>navigate(r),catLabel:(c)=>catLabel(c),get cart(){return cart},totals:()=>totals(),cur:()=>cur(),fmt:(n)=>fmt(n),priceInfo:(p)=>priceInfo(p),phone:()=>getCleanPhone(S['رقم الواتساب']),cleanPhone:(r)=>getCleanPhone(r),get hiddenPages(){return Array.from(HIDDEN_PAGES)},art:(w,h)=>artSvg(w,h),hrefOf:(k,x)=>{const t=tgtOf({'يودّي على':k,'منتج أو رابط':x});return targetHref(t.type,t.value)},toast:(m)=>toast(String(m).slice(0,120)),copy:(t)=>copyText(String(t)),clear(){cart=[];saveCart();updateCartUI()}};
 
 /* ---------- الأحداث (تفويض واحد لكل الصفحة) ---------- */
 document.addEventListener('click', (e) => {
@@ -1394,4 +1416,4 @@ document.addEventListener('error', (e) => {
 document.addEventListener('DOMContentLoaded', () => { loadExcelData(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 })();
-/* ترولي ماركت فيرجن 62 */
+/* ترولي ماركت فيرجن 63 */

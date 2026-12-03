@@ -1,6 +1,7 @@
 /* Trolley Market — effects layer. Safe: if anything fails, the site works as before. */
 (function(){
 'use strict';
+if(!window.TMI)window.TMI={key:function(){return ''},svg:function(){return ''},labels:{},keys:[]};
 var root=document.documentElement,PAGES={'page-home':'HOME','page-categories':'CATEGORIES','page-catalog':'OFFERS','page-ready':'READY'};
 var SEL='.product-card,.section-header,.static-banner,.split-banners,.swipe-slider-container,.catalog-page,.category-filter-bar';
 function yes(k){try{return TM.S[k]!=='لا'}catch(e){return true}}
@@ -21,8 +22,8 @@ function vids(scope){(scope||document).querySelectorAll('img[src$=".mp4"],img[sr
 
 /* 3) hero — supermarket style */
 var COL=['#DE5718','#DE5718','#DE5718','#DE5718','#DE5718','#9C3B12'];
-var ICON=[['فواك','apple-whole'],['خضر','carrot'],['ألبان','cheese'],['لحوم','drumstick-bite'],['منظف','spray-can-sparkles'],['مكسر','cookie-bite'],['تسالي','cookie-bite'],['سناكس','cookie'],['بقال','cart-shopping'],['مشروب','bottle-water']];
-function icon(n){for(var i=0;i<ICON.length;i++)if(n.indexOf(ICON[i][0])>-1)return ICON[i][1];return 'tag'}
+var ICON=[['فاكه','fruit'],['فواك','fruit'],['خضر','veg'],['مكسر','nuts'],['لب','nuts'],['مقرمش','crunch'],['تسالي','crunch'],['سناكس','crunch'],['شيبس','crunch'],['مشروب','drinks'],['عصير','drinks'],['بقال','grocery'],['ألبان','dairy'],['لبن','dairy'],['جبن','cheese'],['مخبوز','bakery'],['عيش','bakery'],['توابل','spices'],['بهار','spices'],['حلوي','sweets'],['منظف','clean']];
+function icon(n){n=String(n||'');for(var i=0;i<ICON.length;i++)if(n.indexOf(ICON[i][0])>-1)return ICON[i][1];return 'grocery'}
 function hero(){
   var home=document.getElementById('page-home');if(!home||home.querySelector('.fx-hero')||!yes('إظهار الهيرو'))return;
   if(!window.TM||!TM.cats.length)return;
@@ -74,21 +75,38 @@ function payInit(){var sel=document.getElementById('cust-pay'),box=document.getE
   function sync(){var cod=/عند الاستلام|كاش عند|نقد/.test(sel.value);note.textContent=(!cod&&txt)?txt:'';note.style.display=note.textContent?'block':'none'}
   sel.addEventListener('change',sync);sync()}
 
-/* 3e) الفوتر الثابت (في كل الصفحات) */
+/* 3e) الفوتر الثابت (في كل الصفحات): الاسم، وتحته عمودين: روابط سريعة | تواصل (رقم التليفون ومنطقة العمل)، وتحتهم أيقونات واتساب والسوشيال، وآخر حاجة سطر الحقوق */
 function footer(){if(document.getElementById('fx-footer')||!window.TM||!TM.S||!TM.cats.length)return;if(S_('إظهار الفوتر','نعم')==='لا')return;
-  var nm=S_('اسم المتجر','ترولي ماركت'),ph=S_('رقم التليفون المعروض',''),wa=TM.cleanPhone(S_('رقم واتساب التواصل','')||S_('رقم الواتساب','')),hrs=S_('ساعات العمل',''),ad=S_('العنوان','');
-  var soc=[['رابط فيسبوك','fab fa-facebook-f'],['رابط إنستجرام','fab fa-instagram'],['رابط تيك توك','fab fa-tiktok'],['رابط يوتيوب','fab fa-youtube'],['رابط تيليجرام','fab fa-telegram'],['رابط تويتر','fab fa-twitter'],['رابط الخريطة','fas fa-location-dot']].filter(function(x){return /^https?:\/\//i.test(String(S_(x[0],'')).trim())});
+  var nm=S_('اسم المتجر','ترولي ماركت'),ph=S_('رقم التليفون المعروض',''),wa=TM.cleanPhone(S_('رقم واتساب التواصل','')||S_('رقم الواتساب','')),ar=S_('منطقة العمل','');
+  var soc=[['رابط فيسبوك','fab fa-facebook-f','فيسبوك'],['رابط إنستجرام','fab fa-instagram','إنستجرام'],['رابط تيك توك','fab fa-tiktok','تيك توك'],['رابط يوتيوب','fab fa-youtube','يوتيوب'],['رابط تيليجرام','fab fa-telegram','تيليجرام'],['رابط تويتر','fab fa-twitter','تويتر'],['رابط الخريطة','fas fa-location-dot','الموقع على الخريطة']].filter(function(x){return /^https?:\/\//i.test(String(S_(x[0],'')).trim())});
   var f=document.createElement('footer');f.id='fx-footer';f.className='fx-footer';
-  f.innerHTML='<div class="ft-in"><div class="ft-brand"><h3></h3><p></p><div class="ft-soc"></div></div><div class="ft-col"><h4>روابط سريعة</h4><nav></nav></div><div class="ft-col ft-contact"><h4>تواصل</h4><div></div></div></div><div class="ft-copy"></div>';
-  f.querySelector('.ft-brand h3').textContent=nm;f.querySelector('.ft-brand p').textContent=S_('وصف الفوتر','');
-  var sc=f.querySelector('.ft-soc');soc.forEach(function(x){var a=document.createElement('a');a.href=S_(x[0],'')||'#';a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',x[0]);a.innerHTML='<i class="'+x[1]+'"></i>';sc.appendChild(a)});
+  f.innerHTML='<div class="ft-in"><div class="ft-brand"><h3></h3><p></p></div><div class="ft-col ft-links"><h4>روابط سريعة</h4><nav></nav></div><div class="ft-col ft-contact"><h4>تواصل</h4><div class="ft-cl"></div></div></div><div class="ft-soc"></div><div class="ft-copy"></div>';
+  f.querySelector('.ft-brand h3').textContent=nm;
+  var bp=f.querySelector('.ft-brand p'),dsc=S_('وصف الفوتر','');if(dsc)bp.textContent=dsc;else bp.remove();
   var nav=f.querySelector('nav');[['#home','اسم صفحة الرئيسية','الرئيسية'],['#categories','اسم صفحة الأقسام','الأقسام'],['#catalog','عروض اليوم','عروض اليوم'],['#catalog','اسم صفحة المجلة','المجلة'],['#ready','اسم صفحة الجاهز','الطلبات الجاهزة']].forEach(function(l,i){
-    if(i!==2&&(TM.hiddenPages||[]).indexOf(l[0].slice(1))>-1)return;
     if(i===2){var a2=document.createElement('a');a2.href='#home';a2.textContent=S_('عنوان قسم العروض','عروض اليوم');a2.dataset.off=1;nav.appendChild(a2);return}
     var a=document.createElement('a');a.href=l[0];a.textContent=S_(l[1],l[2]);nav.appendChild(a)});
-  var c=f.querySelector('.ft-contact div');
-  function line(txt,href,ic,ltr){var el=document.createElement(href?'a':'span');if(href)el.href=href;el.innerHTML='<i class="'+ic+'"></i> ';var t=document.createElement('bdi');t.dir=ltr?'ltr':'auto';t.textContent=txt;el.appendChild(t);c.appendChild(el)}
-  if(ph)line(ph,'tel:'+ph.replace(/[^\d+]/g,''),'fas fa-phone',1);if(wa)line('واتساب','https://wa.me/'+wa,'fab fa-whatsapp');if(hrs)line(hrs,'','fas fa-clock');if(ad)line(ad,'','fas fa-location-dot');var ar=S_('نطاق التوصيل','');if(ar)line(ar,'','fas fa-motorcycle');
+  function ico(c){var i=document.createElement('i');i.className=c;i.setAttribute('aria-hidden','true');return i}
+  function txt(el,t,ltr){var b=document.createElement('bdi');b.dir=ltr?'ltr':'auto';b.textContent=t;el.appendChild(b);return b}
+  /* التليفون: على الموبايل الضغط = اتصال مباشر. على الكمبيوتر (مفيهوش اتصال) الضغط = نسخ الرقم */
+  var cl=f.querySelector('.ft-cl');
+  var canCall=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'')||(window.matchMedia&&matchMedia('(pointer:coarse)').matches&&matchMedia('(hover:none)').matches);
+  var tel=String(ph).replace(/[^\d+]/g,'');
+  if(ph){
+    if(tel.length>=5){
+      var pb=document.createElement(canCall?'a':'button');pb.className='ft-line ft-phone';
+      var pi=ico(canCall?'fas fa-phone':'fas fa-copy');pb.appendChild(pi);txt(pb,ph,1);
+      if(canCall){pb.href='tel:'+tel;pb.setAttribute('aria-label','اتصل '+ph)}
+      else{pb.type='button';pb.title='اضغط لنسخ الرقم';pb.setAttribute('aria-label','انسخ الرقم '+ph);
+        pb.addEventListener('click',function(){TM.copy(tel).then(function(ok){TM.toast(ok?'اتنسخ الرقم: '+tel:'معرفتش أنسخ الرقم، اكتبه بإيدك: '+tel);if(ok){pi.className='fas fa-check';setTimeout(function(){pi.className='fas fa-copy'},1800)}})})}
+      cl.appendChild(pb)}
+    else{var pr=document.createElement('div');pr.className='ft-line';pr.appendChild(ico('fas fa-phone'));txt(pr,ph);cl.appendChild(pr)}}
+  if(ar){var ad=document.createElement('div');ad.className='ft-line ft-area';ad.appendChild(ico('fas fa-location-dot'));var w=document.createElement('span');var l1=document.createElement('small');l1.textContent='منطقة العمل';w.appendChild(l1);var l2=document.createElement('b'),sg=ar.split(/\s*[—–]\s*/).filter(Boolean);sg.forEach(function(t,i){var q=document.createElement('span');q.className='ft-seg';q.textContent=t;l2.appendChild(q);if(i<sg.length-1){var dd=document.createElement('span');dd.className='ft-dash';dd.textContent=' — ';l2.appendChild(dd)}});w.appendChild(l2);ad.appendChild(w);cl.appendChild(ad)}
+  if(!cl.children.length){f.querySelector('.ft-contact').remove();f.querySelector('.ft-in').classList.add('ft-2')}
+  /* أيقونات: واتساب أول واحدة، وبعدها السوشيال والموقع. كلها روابط خارجية بتفتح في تبويب جديد */
+  var sc=f.querySelector('.ft-soc');
+  if(wa)soc.unshift([null,'fab fa-whatsapp','واتساب','https://wa.me/'+wa]);
+  if(!soc.length)sc.remove();else soc.forEach(function(x){var a=document.createElement('a');a.href=x[3]||S_(x[0],'');a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',x[2]);a.title=x[2];if(x[1].indexOf('whatsapp')>-1)a.className='ft-wa';a.appendChild(ico(x[1]));sc.appendChild(a)});
   f.querySelector('.ft-copy').textContent='© '+new Date().getFullYear()+' '+nm+' — '+S_('حقوق الفوتر','جميع الحقوق محفوظة');
   var old=document.getElementById('site-footer');(old&&old.parentNode?old.parentNode:document.body).insertBefore(f,old?old.nextSibling:null);
   f.querySelectorAll('.ft-col nav a').forEach(function(a){a.addEventListener('click',function(){setTimeout(function(){window.scrollTo(0,0)},60)})});
@@ -134,8 +152,11 @@ function cartExtras(){
 
 /* 4d) category colours / icons + page heads */
 function catColor(n){var m=(window.TM&&TM.catMeta||{})[n]||{};if(/^#[0-9a-f]{3,8}$/i.test(m.color||''))return m.color;var i=TM.cats.indexOf(n);return COL[(i<0?0:i)%COL.length]}
-function catIco(n){var m=(TM.catMeta||{})[n]||{};
-  var i=document.createElement('i');i.className='fas fa-'+(m.icon||icon(n))+' fx-cico-i';return i}
+function gico(k,c){var d=document.createElement('div');d.innerHTML=TMI.svg(k,c);return d.firstChild}
+function catIco(n){var m=(TM.catMeta||{})[n]||{},raw=String(m.icon||'').trim(),k=window.TMI?TMI.key(raw):'';
+  if(!k&&!raw&&window.TMI)k=icon(n);
+  if(k&&window.TMI)return gico(k,'fx-cico-i');
+  var i=document.createElement('i');i.className='fas fa-'+(/^[a-z0-9-]{2,40}$/i.test(raw)?raw:'tag')+' fx-cico-i';return i}
 function paint(){if(!window.TM||!TM.cats.length)return;
   document.querySelectorAll('.section-header[data-cat]:not([data-pt])').forEach(function(h){h.dataset.pt=1;var n=h.dataset.cat,col=catColor(n);
     var sec=h.closest('.products-section')||h.parentNode;sec.style.setProperty('--acc',col);h.style.setProperty('--hc',col);h.insertBefore(catIco(n),h.firstChild)});
@@ -143,7 +164,7 @@ function paint(){if(!window.TM||!TM.cats.length)return;
 function lum(h){h=String(h||'').replace('#','');if(h.length===3)h=h.replace(/(.)/g,'$1$1');var r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16);if(isNaN(r+g+b))return 0;return(0.299*r+0.587*g+0.114*b)/255}
 function ink(c){return lum(c)>0.62?'#DE5718':'#fff'}
 function tiles(n,all){var tl=document.createElement('div');tl.className='fx-tiles';
-  if(all){var a0=document.createElement('a');a0.className='fx-tile';a0.href='#categories';a0.dataset.cat='';a0.style.setProperty('--tc','#3B3F45');a0.innerHTML='<i class="fas fa-border-all fx-cico-i"></i><span>الكل</span>';tl.appendChild(a0)}
+  if(all){var a0=document.createElement('a');a0.className='fx-tile';a0.href='#categories';a0.dataset.cat='';a0.style.setProperty('--tc','#3B3F45');a0.innerHTML=TMI.svg('all','fx-cico-i')+'<span>الكل</span>';tl.appendChild(a0)}
   TM.cats.slice(0,n).forEach(function(c){var a=document.createElement('a');a.className='fx-tile';a.href='#categories/'+encodeURIComponent(c);a.dataset.cat=c;a.style.setProperty('--tc',catColor(c));a.style.setProperty('--ti',ink(catColor(c)));
     a.appendChild(catIco(c));var s=document.createElement('span');s.textContent=(TM.catLabel?TM.catLabel(c):c);a.appendChild(s);if((window.TM_DISABLED||[]).indexOf(c)>-1){a.classList.add('off');var o=document.createElement('em');o.textContent='غير متوفر حاليًا';a.appendChild(o)}tl.appendChild(a)});return tl}
 var allFlag=false;
@@ -164,7 +185,7 @@ function heads(){if(!window.TM||!TM.cats.length)return;
     if(d[4])h.appendChild(tiles(99,false));p.insertBefore(h,p.firstChild)})}
 
 function offerTiles(){var w=document.createElement('div');w.className='fx-tiles fx-otiles';
-  [['mag','العروض','fa-tags'],['bundles','باقات العروض','fa-gift']].forEach(function(x,i){var a=document.createElement('a');a.className='fx-tile'+(i?'':' on');a.setAttribute('role','button');a.tabIndex=0;a.dataset.view=x[0];a.innerHTML='<i class="fas '+x[2]+' fx-cico-i"></i><span>'+x[1]+'</span>';w.appendChild(a)});return w}
+  [['mag','العروض','tag'],['bundles','باقات العروض','gift']].forEach(function(x,i){var a=document.createElement('a');a.className='fx-tile'+(i?'':' on');a.setAttribute('role','button');a.tabIndex=0;a.dataset.view=x[0];a.innerHTML=TMI.svg(x[2],'fx-cico-i')+'<span>'+x[1]+'</span>';w.appendChild(a)});return w}
 function setView(v){var p=document.getElementById('page-catalog');if(!p)return;p.dataset.view=v;p.querySelectorAll('.fx-tile[data-view]').forEach(function(x){x.classList.toggle('on',x.dataset.view===v)})}
 function viewFix(){var p=document.getElementById('page-catalog');if(!p)return;var m=!!p.querySelector('.mag2'),b=!!p.querySelector('.bundles'),v=p.dataset.view;
   p.querySelectorAll('.fx-tile[data-view]').forEach(function(x){x.style.display=(x.dataset.view==='mag'?m:b)?'':'none'});
@@ -197,4 +218,4 @@ function boot(){fitLogo();arm();vids();hero();capsule();tick();mo.observe(docume
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 var n=0,iv=setInterval(function(){hero();capsule();heads();cartExtras();paint();offers();themeSet();palette();payInit();footer();searchChips();viewFix();arm();vids();tick();if(++n>40)clearInterval(iv)},500);
 })();
-/* ترولي ماركت فيرجن 62 */
+/* ترولي ماركت فيرجن 63 */
