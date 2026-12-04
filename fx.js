@@ -22,8 +22,9 @@ function vids(scope){(scope||document).querySelectorAll('img[src$=".mp4"],img[sr
 
 /* 3) hero — supermarket style */
 var COL=['#DE5718','#DE5718','#DE5718','#DE5718','#DE5718','#9C3B12'];
-var ICON=[['فاكه','fruit'],['فواك','fruit'],['خضر','veg'],['مكسر','nuts'],['لب','nuts'],['مقرمش','crunch'],['تسالي','crunch'],['سناكس','crunch'],['شيبس','crunch'],['مشروب','drinks'],['عصير','drinks'],['بقال','grocery'],['ألبان','dairy'],['لبن','dairy'],['جبن','cheese'],['مخبوز','bakery'],['عيش','bakery'],['توابل','spices'],['بهار','spices'],['حلوي','sweets'],['منظف','clean']];
-function icon(n){n=String(n||'');for(var i=0;i<ICON.length;i++)if(n.indexOf(ICON[i][0])>-1)return ICON[i][1];return 'grocery'}
+/* اختيار الأيقونة من اسم القسم لو خانة «أيقونة» فاضية: الاسم بيتوحّد الأول (أ/إ/آ=ا، ة=ه، ى=ي) والأطول والأدق قبل الأقصر («ألبان» قبل «لب») */
+var ICON=[['فاكه','fruit'],['فواك','fruit'],['خضر','veg'],['خضار','veg'],['مكسر','nuts'],['مقرمش','crunch'],['تسالي','crunch'],['سناكس','crunch'],['شيبس','crunch'],['مشروب','drinks'],['عصير','drinks'],['عصائر','drinks'],['عصاير','drinks'],['بقال','grocery'],['البان','dairy'],['لبن','dairy'],['جبن','cheese'],['مخبوز','bakery'],['عيش','bakery'],['توابل','spices'],['بهار','spices'],['حلوي','sweets'],['منظف','clean'],['لب','nuts']];
+function icon(n){n=String(n||'').replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');for(var i=0;i<ICON.length;i++)if(n.indexOf(ICON[i][0])>-1)return ICON[i][1];return 'grocery'}
 function hero(){
   var home=document.getElementById('page-home');if(!home||home.querySelector('.fx-hero')||!yes('إظهار الهيرو'))return;
   if(!window.TM||!TM.cats.length)return;
@@ -135,20 +136,16 @@ function tick(){var m=document.documentElement.scrollHeight-innerHeight;bar.styl
 addEventListener('scroll',function(){requestAnimationFrame(tick)},{passive:true});
 
 
-function shareCatalog(){var u=location.origin+location.pathname+'#catalog',n=S_('اسم المتجر','ترولي ماركت'),tx='شوف مجلة عروض '+n+':\n'+u;
-  if(navigator.share)navigator.share({title:'مجلة عروض '+n,text:tx,url:u}).catch(function(){});else window.open('https://wa.me/?text='+encodeURIComponent(tx),'_blank')}
 /* 4c) cart: drawer -> full page, floating button */
 function cartExtras(){
   var sb=document.getElementById('cart-sidebar');if(!sb||document.getElementById('fx-full'))return;
   var cb=document.getElementById('checkout-btn');
   if(cb)cb.insertAdjacentHTML('beforebegin','<button id="fx-full" type="button" class="fx-fullbtn"><i class="fas fa-clipboard-check"></i> إتمام الطلب</button>');
   document.getElementById('fx-full').onclick=function(){sb.classList.add('fx-full')};
-  var mq=window.matchMedia('(max-width:768px)'),ttl=sb.querySelector('.cart-header h3');
-  function sync(){var full=sb.classList.contains('fx-full'),open=sb.classList.contains('open');if(ttl)ttl.textContent=sb.classList.contains('fx-full')?'فاتورة الطلب':'سلة المشتريات'}
-  new MutationObserver(sync).observe(sb,{attributes:true,attributeFilter:['class']});
-  new MutationObserver(function(){if(sb.classList.contains('fx-full')&&!sb.classList.contains('open'))sb.classList.remove('fx-full')}).observe(sb,{attributes:true,attributeFilter:['class']});
-
-}
+  var ttl=sb.querySelector('.cart-header h3');
+  new MutationObserver(function(){
+    if(ttl)ttl.textContent=sb.classList.contains('fx-full')?'فاتورة الطلب':'سلة المشتريات';
+    if(sb.classList.contains('fx-full')&&!sb.classList.contains('open'))sb.classList.remove('fx-full')}).observe(sb,{attributes:true,attributeFilter:['class']})}
 
 /* 4d) category colours / icons + page heads */
 function catColor(n){var m=(window.TM&&TM.catMeta||{})[n]||{};if(/^#[0-9a-f]{3,8}$/i.test(m.color||''))return m.color;var i=TM.cats.indexOf(n);return COL[(i<0?0:i)%COL.length]}
@@ -161,13 +158,10 @@ function paint(){if(!window.TM||!TM.cats.length)return;
   document.querySelectorAll('.section-header[data-cat]:not([data-pt])').forEach(function(h){h.dataset.pt=1;var n=h.dataset.cat,col=catColor(n);
     var sec=h.closest('.products-section')||h.parentNode;sec.style.setProperty('--acc',col);h.style.setProperty('--hc',col);h.insertBefore(catIco(n),h.firstChild)});
   document.querySelectorAll('.cat-filter-btn:not([data-pt])').forEach(function(b){b.dataset.pt=1;var n=b.dataset.cat||b.textContent.trim();if(TM.cats.indexOf(n)>-1)b.style.setProperty('--fc',catColor(n))})}
-function lum(h){h=String(h||'').replace('#','');if(h.length===3)h=h.replace(/(.)/g,'$1$1');var r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16);if(isNaN(r+g+b))return 0;return(0.299*r+0.587*g+0.114*b)/255}
-function ink(c){return lum(c)>0.62?'#DE5718':'#fff'}
 function tiles(n,all){var tl=document.createElement('div');tl.className='fx-tiles';
-  if(all){var a0=document.createElement('a');a0.className='fx-tile';a0.href='#categories';a0.dataset.cat='';a0.style.setProperty('--tc','#3B3F45');a0.innerHTML=TMI.svg('all','fx-cico-i')+'<span>الكل</span>';tl.appendChild(a0)}
-  TM.cats.slice(0,n).forEach(function(c){var a=document.createElement('a');a.className='fx-tile';a.href='#categories/'+encodeURIComponent(c);a.dataset.cat=c;a.style.setProperty('--tc',catColor(c));a.style.setProperty('--ti',ink(catColor(c)));
+  if(all){var a0=document.createElement('a');a0.className='fx-tile';a0.href='#categories';a0.dataset.cat='';a0.innerHTML=TMI.svg('all','fx-cico-i')+'<span>الكل</span>';tl.appendChild(a0)}
+  TM.cats.slice(0,n).forEach(function(c){var a=document.createElement('a');a.className='fx-tile';a.href='#categories/'+encodeURIComponent(c);a.dataset.cat=c;
     a.appendChild(catIco(c));var s=document.createElement('span');s.textContent=(TM.catLabel?TM.catLabel(c):c);a.appendChild(s);if((window.TM_DISABLED||[]).indexOf(c)>-1){a.classList.add('off');var o=document.createElement('em');o.textContent='غير متوفر حاليًا';a.appendChild(o)}tl.appendChild(a)});return tl}
-var allFlag=false;
 function syncTiles(){var h='';try{h='#'+String((window.TM&&TM.route)||'')}catch(e){}var cat=h.indexOf('#categories/')===0?h.slice(12):'';
   document.querySelectorAll('.fx-pagehead .fx-tile:not([data-view])').forEach(function(t){var d=t.dataset.cat||'';t.classList.toggle('on',cat?d===cat:d==='')});
   var pc=document.getElementById('page-categories');if(pc)pc.style.setProperty('--pc',cat?catColor(cat):'#DE5718');
@@ -175,7 +169,7 @@ function syncTiles(){var h='';try{h='#'+String((window.TM&&TM.route)||'')}catch(
   var sl=document.querySelector('.sort-bar label');if(sl&&!sl.dataset.fx){sl.dataset.fx=1;sl.innerHTML='<i class="fas fa-arrow-down-wide-short"></i> رتّب حسب'}}
 addEventListener('popstate',function(){setTimeout(syncTiles,30)});
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.fx-tile');if(t&&!t.dataset.view&&t.closest('.fx-pagehead')&&t.classList.contains('on')&&t.dataset.cat){e.preventDefault();TM.navigate('categories');return}
-  if(t&&!t.dataset.view){allFlag=(t.dataset.cat===''&&!!t.closest('.fx-pagehead'));setTimeout(syncTiles,60)}});
+  if(t&&!t.dataset.view)setTimeout(syncTiles,60)});
 function heads(){if(!window.TM||!TM.cats.length)return;
   [['page-categories','اسم صفحة الأقسام','الأقسام','اختار القسم اللي عايزه وابدأ التسوق',1],['page-catalog','','','',0]].forEach(function(d){
     var p=document.getElementById(d[0]);if(!p||p.querySelector('.fx-pagehead'))return;
@@ -192,7 +186,7 @@ function viewFix(){var p=document.getElementById('page-catalog');if(!p)return;va
   var row=p.querySelector('.fx-otiles');if(row)row.style.display=(m&&b)?'':'none';
   if(!v||(v==='mag'&&!m&&b)||(v==='bundles'&&!b))setView(m||!b?'mag':'bundles')}
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.fx-tile[data-view]');if(t)setView(t.dataset.view)});
-document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var t=e.target.closest&&e.target.closest('.fx-tile[data-view]');if(t)setView(t.dataset.view)});
+document.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var t=e.target.closest&&e.target.closest('.fx-tile[data-view]');if(t){e.preventDefault();setView(t.dataset.view)}});
 
 /* 5) watch dynamic content */
 function debounced(f){var t=0;return function(){if(t)return;t=setTimeout(function(){t=0;f()},90)}}
@@ -218,4 +212,4 @@ function boot(){fitLogo();arm();vids();hero();capsule();tick();mo.observe(docume
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 var n=0,iv=setInterval(function(){hero();capsule();heads();cartExtras();paint();offers();themeSet();palette();payInit();footer();searchChips();viewFix();arm();vids();tick();if(++n>40)clearInterval(iv)},500);
 })();
-/* ترولي ماركت فيرجن 63 */
+/* ترولي ماركت فيرجن 64 */

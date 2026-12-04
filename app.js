@@ -62,11 +62,6 @@ const norm = (s) => str(s).toLowerCase()
 const isNo = (v) => str(v) === 'لا';
 const isYes = (v) => str(v) === 'نعم';
 const ltr = (t) => '<bdi dir="ltr">' + esc(t) + '</bdi>';
-function safeUrl(v) {
-    const r = str(v); if (!r) return '';
-    if (r[0] === '#') return r;
-    try { const u = new URL(r, location.href); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; }
-}
 /* مصدر صورة آمن: ملف نسبي أو http(s) أو data:image — غير كده يتشال */
 function safeSrc(v) {
     let r = str(v); if (!r) return '';
@@ -137,9 +132,6 @@ function waUrl(txt) {
 /* فتح واتساب في تبويب جديد من غير ما التبويب الجديد يقدر يتحكم في صفحتنا (opener) */
 function openTab(u) { const w = window.open(u, '_blank'); try { if (w) w.opener = null; } catch (e) { } return w; }
 
-/* ---------- المظهر ---------- */
-/* الوضع الليلي اتلغى: الموقع دايمًا بالهوية الفاتحة */
-function syncThemeIcon() { }
 /* أيقونات مرسومة (SVG): سلة بشكل سلة اللوجو + سكوتر */
 const ICON_CART = '<svg class="tmc" viewBox="0 12 144.4 120" aria-hidden="true" fill="currentColor"><path d="M142.432,33.872c-0.674-0.769-1.657-1.252-2.675-1.17l-98.523,2.661c-0.225,0.006-0.443,0.037-0.654,0.084l-4.146-13.86 c-0.389-1.304-1.516-2.254-2.869-2.418L3.836,15.57c-1.869-0.209-3.583,1.11-3.811,2.988c-0.227,1.878,1.11,3.583,2.988,3.811 l27.502,3.328l22.062,73.753c0.443,1.48,1.801,2.444,3.278,2.443c0.284,0,0.574-0.035,0.863-0.111l77.022-20 c1.311-0.34,2.297-1.421,2.518-2.757l6.974-42.345C143.397,35.672,143.104,34.642,142.432,33.872z M129.595,55.633l-34.706,2.033 v9.666l32.164-5.218c1.607-0.275,3.166,0.85,3.426,2.482c0.261,1.632-0.85,3.166-2.482,3.426l-33.108,5.369v10.084 c0,1.652-1.34,2.992-2.992,2.992s-2.992-1.34-2.992-2.992v-9.129l-30.903,4.828c-0.159,0.026-0.318,0.038-0.476,0.038 c-1.443,0-2.716-1.049-2.95-2.52c-0.261-1.632,0.851-3.166,2.482-3.426l31.847-4.979V58.037L52.572,60.29 c-0.063,0.004-0.126,0.006-0.189,0.006c-1.567,0-2.885-1.221-2.983-2.807c-0.102-1.649,1.152-3.069,2.801-3.172l36.704-2.276 l0.07-9.33c0-1.653,1.339-2.992,2.992-2.992c1.652,0,2.992,1.34,2.992,2.992l-0.07,8.959l34.335-2.01 c1.639-0.112,3.071,1.151,3.172,2.801C132.499,54.111,131.245,55.531,129.595,55.633z"/><circle cx="63.369" cy="117.514" r="11.378"/><circle cx="133.063" cy="109.848" r="11.378"/></svg>';
 const ICON_SCOOTER = '<svg class="tms" viewBox="0 0 48 36" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="28" r="5.2" stroke-width="2.6"/><circle cx="38" cy="28" r="5.2" stroke-width="2.6"/><path d="M10 28c4.4 0 6.4-4 8.6-6.2H30l3.6 6.2" stroke-width="2.8"/><path d="M8.6 18.4h12c1.6 0 2.2 1.2 2.2 2.6" stroke-width="3.6"/><path d="M33.6 28L30.4 9.4h-5.2" stroke-width="3"/><circle cx="34.6" cy="13" r="1.7" fill="currentColor" stroke="none"/></g></svg>';
@@ -445,10 +437,6 @@ function applyUI() {
         });
     });
     if (str(S['اسم صفحة المجلة'])) $('catalog-title').textContent = ' ' + str(S['اسم صفحة المجلة']);
-    if (ls.get('themeIdx') === null) {
-        const t = str(S['المظهر الافتراضي']);
-
-    }
     if (str(S['وصف الموقع'])) {
         let m = document.querySelector('meta[name="description"]');
         if (!m) { m = document.createElement('meta'); m.name = 'description'; document.head.appendChild(m); }
@@ -728,11 +716,11 @@ function applySEO(name) {
     try {
         const old = document.getElementById('ld-store'); if (old) old.remove();
         const areas = str(S['مناطق التوصيل']).split(/[،,\n]/).map(x => x.trim()).filter(Boolean);
-        const d = String(S['رقم التليفون المعروض'] || '').replace(/\D/g, '');
+        const d = getCleanPhone(S['رقم التليفون المعروض']);
         const same = ['رابط فيسبوك', 'رابط إنستجرام', 'رابط تيك توك', 'رابط يوتيوب', 'رابط تيليجرام', 'رابط تويتر'].map(k => str(S[k])).filter(u => /^https:\/\//i.test(u));
         const ld = { '@context': 'https://schema.org', '@type': 'GroceryStore', name, alternateName: 'Trolley Market', url: SITE_URL + '/',
             image: SITE_URL + '/images/tm-share.png', logo: SITE_URL + '/images/tm-icon.png', description: 'سوبر ماركت أونلاين: اطلب من واتساب وبنوصّل لحد البيت.' };
-        if (d.length >= 10) ld.telephone = '+20' + d.replace(/^0/, '');
+        if (/^20\d{10}$/.test(d)) ld.telephone = '+' + d;
         if (areas.length) ld.areaServed = areas.map(a => ({ '@type': 'AdministrativeArea', name: a }));
         if (same.length) ld.sameAs = same;
         const el = document.createElement('script'); el.type = 'application/ld+json'; el.id = 'ld-store'; el.textContent = JSON.stringify(ld);
@@ -1143,10 +1131,10 @@ async function buildInvoiceBlobs(h, mime) {
     const draw = (g, items, pi, last) => {
         g.direction = 'rtl'; g.textBaseline = 'middle'; const R = W - P;
         g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, 4000);
-        g.fillStyle = '#DE5718'; g.fillRect(0, 0, W, 120); g.fillStyle = '#DE5718'; g.fillRect(0, 120, W, 6);
+        g.fillStyle = '#DE5718'; g.fillRect(0, 0, W, 120); g.fillStyle = '#5A3114'; g.fillRect(0, 120, W, 6);
         g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = `800 40px ${F}`; g.fillText(store, R, 52);
         g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `600 20px ${F}`; g.direction = 'ltr'; g.fillText(str(S['رقم التليفون المعروض']) || '', R, 92); g.direction = 'rtl';
-        g.textAlign = 'left'; g.fillStyle = '#DE5718'; g.font = `800 38px ${F}`; g.fillText('فاتورة', P, 48);
+        g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `800 38px ${F}`; g.fillText('فاتورة', P, 48);
         g.direction = 'ltr'; g.fillStyle = '#fff'; g.font = `600 17px ${F}`; g.fillText(h.no, P, 94); g.direction = 'rtl';
         let y = 160;
         if (pi === 0) meta.forEach(m => {
@@ -1416,4 +1404,4 @@ document.addEventListener('error', (e) => {
 document.addEventListener('DOMContentLoaded', () => { loadExcelData(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 })();
-/* ترولي ماركت فيرجن 63 */
+/* ترولي ماركت فيرجن 64 */
