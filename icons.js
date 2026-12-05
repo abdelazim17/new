@@ -27,4 +27,4 @@ function key(v){v=String(v==null?'':v).trim();if(!v)return '';if(Object.prototyp
 function svg(k,c){return '<svg class="tm-gi'+(c?' '+c:'')+'" viewBox="0 0 64 64" aria-hidden="true" focusable="false">'+P[k]+'</svg>'}
 window.TMI={key:key,svg:svg,labels:L,keys:K};
 })();
-/* ترولي ماركت فيرجن 64 */
+/* ترولي ماركت فيرجن 65 */

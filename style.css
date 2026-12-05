@@ -582,6 +582,16 @@ body{background-image:none !important}
 .pay-box label{font-weight:800;font-size:.9rem}
 .pay-box select{padding:12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--text-color) 18%,transparent);background:var(--card-bg);color:var(--text-color);font:inherit}
 .pay-note{display:none;font-size:.82rem;background:color-mix(in srgb,var(--p-yellow) 22%,transparent);padding:8px 10px;border-radius:10px}
+.dm-box{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.dm-box[hidden]{display:none}
+.dm-lbl{font-weight:800;font-size:.9rem}
+.dm-opts{display:flex;flex-wrap:wrap;gap:6px}
+.dm-opt{flex:1 1 0;min-width:96px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:14px;border:2px solid var(--tm-ln);background:var(--tm-wh);color:var(--tm-br);font:inherit;line-height:1.3;text-align:center;cursor:pointer}
+.dm-opt b{font-size:.86rem;font-weight:800}
+.dm-opt small{font-size:.74rem;font-weight:700;color:var(--tm-or)}
+.dm-opt.on,.dm-opt.on small{color:#fff}
+.dm-opt.on{background:var(--tm-or);border-color:var(--tm-or)}
+.dm-note{font-size:.8rem;line-height:1.5;color:var(--tm-br);background:var(--tm-of);padding:7px 10px;border-radius:10px}
 .fx-chips{padding:10px 14px 4px}
 .fx-chips-h{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:.85rem;opacity:.8;margin-bottom:8px}
 .fx-chips-x{border:none;background:none;color:var(--p-orange);font:inherit;font-weight:800;cursor:pointer}
@@ -1268,6 +1278,24 @@ body.tm2.tm2.tm2 header.navbar .cart-btn i{font-size:1.15rem !important}
 .rd-wt i{margin:0 3px;font-size:.72rem;color:var(--tm-or,#DE5718)}
 .rd-note{margin:8px 0 0;font-size:.78rem;line-height:1.55;color:var(--tm-br,#5A3114)}
 .rd-note i{margin-inline-end:4px;color:var(--tm-or,#DE5718)}
+.rd-badge{position:absolute;top:10px;right:10px;z-index:2;padding:3px 11px;border-radius:999px;background:var(--tm-ye);color:var(--tm-brd);font-size:.74rem;font-weight:800;line-height:1.5}
+.rd-types{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+.rd-type{position:relative;padding:6px 14px;border-radius:999px;border:2px solid var(--tm-ln);background:var(--tm-wh);color:var(--tm-br);font:inherit;font-size:.82rem;font-weight:800;line-height:1.3;cursor:pointer}
+.rd-type.on{background:var(--tm-or);border-color:var(--tm-or);color:#fff}
+.rd-type.inc::after{content:'';position:absolute;top:-3px;inset-inline-start:-3px;width:10px;height:10px;border-radius:50%;background:var(--tm-ye);border:2px solid var(--tm-wh)}
+.rd-yield{margin:8px 0 0;font-size:.76rem;color:var(--tm-br)}
+.rd-yield span{display:block;margin-bottom:4px;text-align:center}
+.rd-yield b{font-weight:800;color:var(--tm-brd)}
+.rd-bar{display:block;height:8px;border-radius:999px;background:var(--tm-of);overflow:hidden}
+.rd-bar u{display:block;height:100%;border-radius:inherit;background:var(--tm-or);text-decoration:none}
+.rd-facts{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rd-facts li{display:grid;grid-template-columns:auto auto 1fr;align-items:baseline;gap:6px;font-size:.78rem;line-height:1.5;color:var(--tm-br)}
+.rd-facts i{width:1.1em;text-align:center;color:var(--tm-or)}
+.rd-facts span{font-weight:700;white-space:nowrap}
+.rd-facts b{font-weight:600;color:var(--tm-brd)}
+.rd-steps{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 auto 22px;padding:0;max-width:760px}
+.rd-steps li{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border-radius:16px;background:var(--tm-of);text-align:center;font-size:.85rem;font-weight:700;line-height:1.5;color:var(--tm-br)}
+.rd-steps b{width:30px;height:30px;border-radius:50%;background:var(--tm-or);color:#fff;display:grid;place-items:center;font-size:.95rem;font-weight:900}
 .rd-qlbl{margin:10px 4px 4px;font-size:.74rem;font-weight:700;color:var(--tm-br,#5A3114)}
 .rd-actions{display:flex;align-items:center;gap:10px;padding:0 4px 4px}
 .rd-actions .qty-controls{flex:none;margin:0}
@@ -1323,4 +1351,4 @@ body.tm2.tm2.tm2 header.navbar .cart-btn i{font-size:1.15rem !important}
 .fx-tile{min-height:100px;border-radius:16px}
 .fx-tile span{font-size:.68rem}
 }
-/* ترولي ماركت فيرجن 64 */
+/* ترولي ماركت فيرجن 65 */

@@ -116,7 +116,7 @@ function footer(){if(document.getElementById('fx-footer')||!window.TM||!TM.S||!T
 /* 3f) اقتراحات البحث = الأقسام (مع زر إخفاء) */
 function searchChips(){var m=document.getElementById('search-modal');if(!m||m.querySelector('.fx-chips')||!window.TM||!TM.cats.length)return;if(S_('إظهار اقتراحات البحث','نعم')==='لا')return;
   var box=document.createElement('div');box.className='fx-chips';box.innerHTML='<div class="fx-chips-h"><span>اقتراحات</span><button type="button" class="fx-chips-x">إخفاء الأقسام ✕</button></div><div class="fx-chips-l"></div>';
-  var l=box.querySelector('.fx-chips-l');TM.cats.forEach(function(c){var a=document.createElement('a');a.href='#categories/'+encodeURIComponent(c);a.textContent=c;a.style.setProperty('--fc',catColor(c));a.addEventListener('click',function(){var x=document.querySelector('.close-search');if(x)setTimeout(function(){x.click()},30)});l.appendChild(a)});
+  var l=box.querySelector('.fx-chips-l');TM.cats.forEach(function(c){var a=document.createElement('a');a.href='#categories/'+encodeURIComponent(c);a.textContent=TM.catLabel(c);a.style.setProperty('--fc',catColor(c));a.addEventListener('click',function(){var x=document.querySelector('.close-search');if(x)setTimeout(function(){x.click()},30)});l.appendChild(a)});
   var x=box.querySelector('.fx-chips-x');x.onclick=function(){var h=l.classList.toggle('off');x.textContent=h?'إظهار الأقسام':'إخفاء الأقسام ✕'};
   var hd=m.querySelector('.search-header');hd.parentNode.insertBefore(box,hd.nextSibling)}
 
@@ -212,4 +212,4 @@ function boot(){fitLogo();arm();vids();hero();capsule();tick();mo.observe(docume
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 var n=0,iv=setInterval(function(){hero();capsule();heads();cartExtras();paint();offers();themeSet();palette();payInit();footer();searchChips();viewFix();arm();vids();tick();if(++n>40)clearInterval(iv)},500);
 })();
-/* ترولي ماركت فيرجن 64 */
+/* ترولي ماركت فيرجن 65 */
