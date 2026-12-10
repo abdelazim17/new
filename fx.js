@@ -77,13 +77,8 @@ function payInit(){var sel=document.getElementById('cust-pay'),box=document.getE
   sel.addEventListener('change',sync);sync()}
 
 /* 3e) الفوتر الثابت (في كل الصفحات): الاسم، وتحته عمودين: روابط سريعة | تواصل (رقم التليفون ومنطقة العمل)، وتحتهم أيقونات واتساب والسوشيال، وآخر حاجة سطر الحقوق */
-/* سطر حقوق أيقونات الأقسام (Flaticon — النسخة المجانية بتطلب ذكر المصمم). اكتب «بدون» في «مصممو الأيقونات» لو اشتركت اشتراك مدفوع */
-function iconCredit(){var nm=String(S_('مصممو الأيقونات','')).trim();if(nm==='بدون')return null;
-  var d=document.createElement('div');d.className='ft-credit';d.appendChild(document.createTextNode('أيقونات الأقسام '+(nm?'من تصميم ':'من ')));
-  if(nm){var b=document.createElement('bdi');b.dir='auto';b.textContent=nm;d.appendChild(b);d.appendChild(document.createTextNode(' — '))}
-  var a=document.createElement('a');a.href='https://www.flaticon.com';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Flaticon';d.appendChild(a);return d}
-function footer(){if(document.getElementById('fx-footer')||document.getElementById('fx-credit')||!window.TM||!TM.S||!TM.cats.length)return;
-  if(S_('إظهار الفوتر','نعم')==='لا'){var c0=iconCredit();if(c0){c0.id='fx-credit';c0.classList.add('ft-credit-solo');var o0=document.getElementById('site-footer');(o0&&o0.parentNode?o0.parentNode:document.body).insertBefore(c0,o0?o0.nextSibling:null)}return}
+function footer(){if(document.getElementById('fx-footer')||!window.TM||!TM.S||!TM.cats.length)return;
+  if(S_('إظهار الفوتر','نعم')==='لا')return;
   var nm=S_('اسم المتجر','ترولي ماركت'),ph=S_('رقم التليفون المعروض',''),wa=TM.cleanPhone(S_('رقم واتساب التواصل','')||S_('رقم الواتساب','')),ar=S_('منطقة العمل','');
   var soc=[['رابط فيسبوك','fab fa-facebook-f','فيسبوك'],['رابط إنستجرام','fab fa-instagram','إنستجرام'],['رابط تيك توك','fab fa-tiktok','تيك توك'],['رابط يوتيوب','fab fa-youtube','يوتيوب'],['رابط تيليجرام','fab fa-telegram','تيليجرام'],['رابط تويتر','fab fa-twitter','تويتر'],['رابط الخريطة','fas fa-location-dot','الموقع على الخريطة']].filter(function(x){return /^https?:\/\//i.test(String(S_(x[0],'')).trim())});
   var f=document.createElement('footer');f.id='fx-footer';f.className='fx-footer';
@@ -115,7 +110,6 @@ function footer(){if(document.getElementById('fx-footer')||document.getElementBy
   if(wa)soc.unshift([null,'fab fa-whatsapp','واتساب','https://wa.me/'+wa]);
   if(!soc.length)sc.remove();else soc.forEach(function(x){var a=document.createElement('a');a.href=x[3]||S_(x[0],'');a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',x[2]);a.title=x[2];if(x[1].indexOf('whatsapp')>-1)a.className='ft-wa';a.appendChild(ico(x[1]));sc.appendChild(a)});
   f.querySelector('.ft-copy').textContent='© '+new Date().getFullYear()+' '+nm+' — '+S_('حقوق الفوتر','جميع الحقوق محفوظة');
-  var cr=iconCredit();if(cr)f.appendChild(cr);
   var old=document.getElementById('site-footer');(old&&old.parentNode?old.parentNode:document.body).insertBefore(f,old?old.nextSibling:null);
   f.querySelectorAll('.ft-col nav a').forEach(function(a){a.addEventListener('click',function(){setTimeout(function(){window.scrollTo(0,0)},60)})});
   var offA=f.querySelector('a[data-off]');if(offA)offA.addEventListener('click',function(){setTimeout(function(){var t=document.getElementById('today-offers');if(t)t.scrollIntoView({behavior:'smooth'})},120)})}
@@ -219,4 +213,4 @@ function boot(){fitLogo();arm();vids();hero();capsule();tick();mo.observe(docume
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 var n=0,iv=setInterval(function(){hero();capsule();heads();cartExtras();paint();offers();themeSet();palette();payInit();footer();searchChips();viewFix();arm();vids();tick();if(++n>40)clearInterval(iv)},500);
 })();
-/* ترولي ماركت فيرجن 67 */
+/* ترولي ماركت فيرجن 68 */

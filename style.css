@@ -558,9 +558,6 @@ body{background-image:none !important}
 .ft-soc{max-width:1100px;margin:28px auto 0;display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
 .fx-footer .ft-soc a{width:44px;height:44px;border-radius:12px;border:1.5px solid rgba(90,49,20,.3);display:flex;align-items:center;justify-content:center;font-size:1.1rem}
 .fx-footer .ft-soc a:hover{background:var(--tm-or);border-color:var(--tm-or);color:var(--tm-ofl)}
-.ft-credit{max-width:1100px;margin:8px auto 0;text-align:center;font-size:.74rem;opacity:.7;line-height:1.7}
-.ft-credit a{font-size:inherit !important;font-weight:700 !important;text-decoration:underline !important}
-.ft-credit-solo{margin:30px auto 0;padding:0 15px 110px;color:var(--tm-br)}
 .ft-copy{max-width:1100px;margin:22px auto 0;padding-top:16px;border-top:1px solid var(--tm-ln);text-align:center;font-size:.8rem;opacity:.75}
 @media(max-width:768px){
 .ft-in,.ft-in.ft-2{grid-template-columns:minmax(112px,1fr) minmax(0,1.3fr);grid-template-areas:"brand brand" "links contact";gap:22px 18px}
@@ -1343,4 +1340,4 @@ body.tm2.tm2.tm2 header.navbar .cart-btn i{font-size:1.15rem !important}
 .fx-tile{min-height:100px;border-radius:16px}
 .fx-tile span{font-size:.68rem}
 }
-/* ترولي ماركت فيرجن 67 */
+/* ترولي ماركت فيرجن 68 */
