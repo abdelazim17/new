@@ -10,17 +10,17 @@
   "theme_color": "#DE5718",
   "icons": [
     {
-      "src": "images/tm-icon.png?v=20261205b",
+      "src": "images/tm-icon.png?v=20261209a",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "images/tm-icon.png?v=20261205b",
+      "src": "images/tm-icon.png?v=20261209a",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }
   ],
-  "version_name": "ترولي ماركت فيرجن 66"
+  "version_name": "ترولي ماركت فيرجن 67"
 }

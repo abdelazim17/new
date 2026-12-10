@@ -367,10 +367,8 @@ async function runCheck(data) {
         for (let i = 1; i <= MAXV; i++) { const vi = str(r['صورة نوع ' + i]); if (vi) { if (!str(r['نوع ' + i])) warn.push(`${w}: «صورة نوع ${i}» مكتوبة من غير «نوع ${i}»`); else imgs.add(vi); } }
     }));
     rowsOf('الطلبات الجاهزة').forEach(r => {
-        const nm = str(r['الاسم']); if (!nm) return; const w = `الطلبات الجاهزة — ${nm}`, wb = num(r['الوزن قبل التجهيز (جم)']), wa = num(r['الوزن بعد التجهيز (جم)']);
-        if (num(r['سعر الكيلو قبل التجهيز']) <= 0) bad.push(`${w}: مفيش «سعر الكيلو قبل التجهيز» (الصنف ده مش هيظهر للزبون)`);
-        if (wb && wa && wa > wb) warn.push(`${w}: «الوزن بعد التجهيز» (${wa}) أكبر من «الوزن قبل التجهيز» (${wb}) — غالباً الأرقام معكوسة`);
-        if (!wa) warn.push(`${w}: «الوزن بعد التجهيز» فاضي (الزبون مش هيشوف الوزن التقريبي بعد التجهيز)`);
+        const nm = str(r['الاسم']); if (!nm) return; const w = `الطلبات الجاهزة — ${nm}`;
+        if (readyRaw(r) <= 0) bad.push(`${w}: مفيش «سعر المنتج للكيلو» (الصنف ده مش هيظهر للزبون)`);
         if (str(r['صورة'])) imgs.add(str(r['صورة']));
     });
     Object.keys(seen).forEach(nm => { const L = seen[nm]; if (L.length < 2) return;
@@ -382,7 +380,8 @@ async function runCheck(data) {
       if (rowsOf('طرق التوصيل').length && !dr.length) warn.push('شيت «طرق التوصيل» مفيهوش أي اسم — الموقع هيشتغل بالرسوم القديمة في «الإعدادات»');
       dr.forEach(r => { const k = str(r['الاسم']); if (seenD[k]) bad.push(`طرق التوصيل: الاسم «${k}» مكتوب مرتين`); seenD[k] = 1; if (str(r['السعر']) === '') warn.push(`طرق التوصيل — ${k}: «السعر» فاضي (هيتحسب 0 يعني مجاني)`); else if (num(r['السعر']) < 0) bad.push(`طرق التوصيل — ${k}: «السعر» رقم سالب`); });
       if (dr.length && dr.every(r => isNo(r['تفعيل']))) warn.push('طرق التوصيل: كل الطرق «تفعيل = لا» — مفيش رسوم توصيل هتتحسب'); }
-    { const rg = {}; rowsOf('الطلبات الجاهزة').forEach(r => { const nm = str(r['الاسم']), tp = str(r['النوع']); if (!nm || !tp) return; const k = nm + ' ' + tp; if (rg[k]) bad.push(`الطلبات الجاهزة: «${nm}» نوع «${tp}» مكتوب مرتين`); rg[k] = 1; }); }
+    { const rg = {}; rowsOf('الطلبات الجاهزة').forEach(r => { const nm = str(r['الاسم']), tp = str(r['النوع']); if (!nm || !tp) return; const k = nm + ' ' + tp; if (rg[k]) bad.push(`الطلبات الجاهزة: «${nm}» نوع «${tp}» مكتوب مرتين`); rg[k] = 1; rg['#' + nm] = (rg['#' + nm] || 0) + 1; if (rg['#' + nm] === RD_MAXT + 1) warn.push(`الطلبات الجاهزة: «${nm}» ليه أكتر من ${RD_MAXT} أنواع — الموقع بيعرض أول ${RD_MAXT} بس`); }); }
+    if (!str(S['مصممو الأيقونات'])) warn.push('«مصممو الأيقونات» فاضي في «الإعدادات»: أيقونات الأقسام من Flaticon (نسخة مجانية) ولازم تكتب اسم المصمم عشان يظهر في الفوتر (أو اكتب «بدون» لو اشتركت اشتراك مدفوع)');
     if (!allOffers.length) warn.push('مفيش أي منتج في «عروض اليوم» (اكتب نعم في عمود عروض اليوم)');
     if (!getCleanPhone(S['رقم الواتساب'])) bad.push('رقم الواتساب فاضي في الإعدادات — الطلبات مش هتتبعت');
     ['رابط فيسبوك', 'رابط إنستجرام', 'رابط تيك توك', 'رابط يوتيوب', 'رابط تيليجرام', 'رابط تويتر', 'رابط الخريطة'].forEach(k => { const v = str(S[k]); if (v && !/^https?:\/\//i.test(v)) warn.push(`«${k}» مكتوب بس مش بيبدأ بـ https:// فأيقونته مش هتظهر في الفوتر`); });
@@ -750,34 +749,30 @@ function applySEO(name) {
 /* ---------- صفحة الطلبات الجاهزة (خضار مجهّز): كل صف في شيت «الطلبات الجاهزة» = كارت كبير. السعر النهائي للكيلو = سعر الكيلو قبل التجهيز + سعر التجهيز، والزبون بيطلب بالكيلو قبل التجهيز ---------- */
 const RD_PFX = 'جاهز: ';
 const isReadySku = (v) => String(v || '').startsWith(RD_PFX);
-const gramsTxt = (g) => g >= 1000 ? fmt(g / 1000) + ' كيلو' : fmt(g) + ' جرام';
-/* كل صف = صنف. صفوف بنفس الاسم وليها «النوع» (كبيرة / متوسطة / صغيرة) = كارت واحد بكبسولات؛ كل نوع بسعره وتجهيزه وأوزانه وصورته. اسم الصنف في السلة والفاتورة = الاسم + النوع (كوسة متقورة كبيرة) */
+const RD_MAXT = 3;   // أقصى عدد أنواع للصنف الواحد (كبيرة / وسط / صغيرة)
+const readyRaw = (r) => num(str(r['سعر المنتج للكيلو']) !== '' ? r['سعر المنتج للكيلو'] : r['سعر الكيلو قبل التجهيز']);
+/* كل صف = صنف. صفوف بنفس الاسم وليها «النوع» (كبيرة / وسط / صغيرة، لحد 3) = كارت واحد بمربعات صغيرة، تحت كل نوع سعره. اسم الصنف في السلة والفاتورة = الاسم + النوع (كوسة متقورة كبيرة) */
 function readyRows(rows) {
     const used = Object.create(null), items = [];
     rows.filter(r => str(r['الاسم']) && !isNo(r['متوفر'])).forEach(r => {
-        const group = str(r['الاسم']), type = str(r['النوع']).slice(0, 40), name = type ? group + ' ' + type : group, raw = num(r['سعر الكيلو قبل التجهيز']), prep = Math.max(0, num(r['سعر التجهيز للكيلو'])), pn = str(r['اسم التجهيز']) || 'التجهيز';
+        const group = str(r['الاسم']), type = str(r['النوع']).slice(0, 40), name = type ? group + ' ' + type : group, raw = readyRaw(r), prep = Math.max(0, num(r['سعر التجهيز للكيلو'])), pn = str(r['اسم التجهيز']) || 'التجهيز';
         used[name] = (used[name] || 0) + 1;
-        items.push({ name, group, type, sku: RD_PFX + name + (used[name] > 1 ? ' #' + used[name] : ''), desc: str(r['الوصف']), note: str(r['ملاحظة']), img: str(r['صورة']), badge: str(r['شارة']).slice(0, 30), eta: str(r['مدة التجهيز']), keep: str(r['بتتحفظ إزاي']), uses: str(r['بتنفع في']), portion: str(r['الكمية التقريبية']), raw, prep, pn, price: Math.round((raw + prep) * 100) / 100, wb: Math.max(0, num(r['الوزن قبل التجهيز (جم)'])), wa: Math.max(0, num(r['الوزن بعد التجهيز (جم)'])), variant: 'الكيلو قبل ' + pn });
+        items.push({ name, group, type, sku: RD_PFX + name + (used[name] > 1 ? ' #' + used[name] : ''), desc: str(r['الوصف']), img: str(r['صورة']), badge: str(r['شارة']).slice(0, 30), eta: str(r['مدة التجهيز']), raw, prep, pn, price: Math.round((raw + prep) * 100) / 100, variant: 'الكيلو قبل ' + pn });
     });
     const groups = [], by = Object.create(null);
-    items.filter(x => x.raw > 0).forEach(x => { if (!x.type) { groups.push([x]); return; } if (by[x.group]) by[x.group].push(x); else { by[x.group] = [x]; groups.push(by[x.group]); } });
+    items.filter(x => x.raw > 0).forEach(x => { if (!x.type) { groups.push([x]); return; } if (by[x.group]) { if (by[x.group].length < RD_MAXT) by[x.group].push(x); } else { by[x.group] = [x]; groups.push(by[x.group]); } });
     return groups;
 }
 function readyCardHTML(g, i, gi) {
     const x = g[i], multi = g.length > 1, c = esc(cur()), pn = esc(x.pn), inCart = cart.some(k => k.sku === x.sku), title = multi ? x.group : x.name;
     const img = x.img || (g.find(y => y.img) || {}).img || '';
-    const cell = (lbl, v, cls) => `<div${cls ? ` class="${cls}"` : ''}><small>${lbl}</small><b>${fmt(v)} ${c}</b></div>`;
-    const prices = x.prep > 0 ? cell(`سعر الكيلو قبل ${pn}`, x.raw) + cell(`سعر ${pn}`, x.prep) + cell('الإجمالي للكيلو', x.price, 'rd-final') : cell('سعر الكيلو', x.price, 'rd-final');
-    const wb = x.wb ? `قبل ${pn} <b>${gramsTxt(x.wb)}</b>` : '', wa = x.wa ? `بعد ${pn} <b>≈ ${gramsTxt(x.wa)}</b>` : '';
-    const weights = (wb || wa) ? `<p class="rd-wt">${wb}${wb && wa ? ' <i class="fas fa-arrow-left-long" aria-hidden="true"></i> ' : ''}${wa}</p>` : '';
-    const yp = x.wb && x.wa && x.wa <= x.wb ? Math.round(x.wa / x.wb * 100) : 0;
-    const yld = yp ? `<div class="rd-yield"><span>ناتج ${pn} ≈ <b>${yp}%</b> من الوزن</span><i class="rd-bar" aria-hidden="true"><u style="width:${yp}%"></u></i></div>` : '';
-    const facts = [['fa-clock', 'مدة التجهيز', x.eta], ['fa-snowflake', 'بتتحفظ إزاي', x.keep], ['fa-utensils', 'بتنفع في', x.uses], ['fa-scale-balanced', 'الكمية التقريبية', x.portion]].filter(f => f[2]).map(f => `<li><i class="fas ${f[0]}" aria-hidden="true"></i><span>${f[1]}</span><b>${esc(f[2])}</b></li>`).join('');
-    const types = multi ? `<div class="rd-types" role="radiogroup" aria-label="اختار النوع">${g.map((y, k) => `<button type="button" class="rd-type${k === i ? ' on' : ''}${cart.some(z => z.sku === y.sku) ? ' inc' : ''}" role="radio" aria-checked="${k === i}" data-rt="${k}" data-sku="${esc(y.sku)}">${esc(y.type)}</button>`).join('')}</div>` : '';
+    const types = multi ? `<div class="rd-types" style="--n:${g.length}" role="radiogroup" aria-label="اختار النوع">${g.map((y, k) => `<button type="button" class="rd-type${k === i ? ' on' : ''}${cart.some(z => z.sku === y.sku) ? ' inc' : ''}" role="radio" aria-checked="${k === i}" data-rt="${k}" data-sku="${esc(y.sku)}"><span>${esc(y.type)}</span><b>${fmt(y.price)} ${c}</b></button>`).join('')}</div>` : `<p class="rd-price"><b>${fmt(x.price)} ${c}</b> <small>للكيلو</small></p>`;
+    const calc = x.prep > 0 ? `<p class="rd-calc"><span>سعر المنتج <b>${fmt(x.raw)}</b></span><span>سعر ${pn} <b>${fmt(x.prep)}</b></span>${multi ? `<span>الإجمالي <b>${fmt(x.price)} ${c}</b></span>` : ''}</p>` : '';
+    const eta = x.eta ? `<p class="rd-eta"><i class="fas fa-clock" aria-hidden="true"></i><span>مدة التجهيز</span><b>${esc(x.eta)}</b></p>` : '';
     return `<div class="product-card rd-card${inCart ? ' in-cart' : ''}" data-g="${gi}" data-name="${esc(x.name)}" data-sku="${esc(x.sku)}" data-price="${x.price}" data-variant="${esc(x.variant)}" data-frac="1">`
         + `<div class="pimg rd-img"><div class="in-cart-badge"><i class="fas fa-check"></i> مضاف</div>${x.badge ? `<span class="rd-badge">${esc(x.badge)}</span>` : ''}<img class="rd-photo" src="${esc(img || artSvg(1200, 900))}" alt="${esc(title + (multi ? ' ' + x.type : ''))}" loading="lazy" decoding="async"></div>`
-        + `<div class="rd-body"><h3 class="rd-title">${esc(title)}</h3>${types}${x.desc ? `<p class="rd-text">${esc(x.desc)}</p>` : ''}<div class="rd-prices${x.prep > 0 ? '' : ' one'}">${prices}</div>${weights}${yld}${facts ? `<ul class="rd-facts">${facts}</ul>` : ''}${x.note ? `<p class="rd-note"><i class="fas fa-circle-info" aria-hidden="true"></i> ${esc(x.note)}</p>` : ''}</div>`
-        + `<div class="rd-qlbl">الكمية بالكيلو (قبل ${pn})</div>`
+        + `<div class="rd-body"><h3 class="rd-title">${esc(title)}</h3>${types}${x.desc ? `<p class="rd-text">${esc(x.desc)}</p>` : ''}${calc}${eta}</div>`
+        + `<div class="rd-qlbl">الكمية بالكيلو</div>`
         + `<div class="rd-actions"><div class="qty-controls"><button class="qty-btn" data-q="1" aria-label="زيادة">+</button><input type="number" class="qty-input" value="1" step="any" readonly><button class="qty-btn" data-q="-1" aria-label="نقص">-</button></div><button class="add-to-cart-btn">${esc(str(S['نص زر إضافة للسلة']) || 'إضافة للسلة')}</button></div></div>`;
 }
 function renderReady() {
@@ -789,7 +784,7 @@ function renderReady() {
     if (st) { st.style.display = steps.length ? '' : 'none'; st.innerHTML = steps.map((t, k) => `<li><b>${k + 1}</b><span>${esc(t)}</span></li>`).join(''); }
     g.innerHTML = readyGroups.length ? readyGroups.map((grp, gi) => readyCardHTML(grp, 0, gi)).join('') : '<div class="rd-empty">' + TMI.svg('box') + '<p>مفيش أصناف جاهزة متاحة دلوقتي، جرّب تاني بعد شوية.</p></div>';
 }
-/* كبسولات النوع: الضغط على نوع بيبدّل الكارت كله (السعر والتجهيز والأوزان والصورة والتفاصيل) */
+/* مربعات النوع: الضغط على نوع بيبدّل الكارت كله (السعر والتجهيز والصورة والوصف) */
 document.addEventListener('click', (e) => {
     const b = e.target.closest('.rd-type'); if (!b) return;
     const card = b.closest('.rd-card'), gi = +card.dataset.g, k = +b.dataset.rt, g = readyGroups[gi]; if (!g || !g[k]) return;
@@ -1469,4 +1464,4 @@ document.addEventListener('error', (e) => {
 document.addEventListener('DOMContentLoaded', () => { loadExcelData(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 })();
-/* ترولي ماركت فيرجن 66 */
+/* ترولي ماركت فيرجن 67 */
