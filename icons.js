@@ -27,6 +27,15 @@ var K=Object.keys(P);
 function key(v){v=String(v==null?'':v).trim();if(!v)return '';if(Object.prototype.hasOwnProperty.call(P,v))return v;if(v.indexOf('tm-')===0&&Object.prototype.hasOwnProperty.call(P,v.slice(3)))return v.slice(3);
   for(var i=0;i<K.length;i++)if(L[K[i]]===v)return K[i];if(Object.prototype.hasOwnProperty.call(OLD,v))return OLD[v];return ''}
 function svg(k,c){return '<svg class="tm-gi'+(c?' '+c:'')+'" viewBox="0 0 64 64" aria-hidden="true" focusable="false">'+(P[k]||'')+'</svg>'}
-window.TMI={key:key,svg:svg,labels:L,keys:K};
+/* تخمين الأيقونة من اسم القسم لو خانة «أيقونة» فاضية: الاسم بيتوحّد الأول (أ/إ/آ=ا، ة=ه، ى=ي) والأطول والأدق قبل الأقصر («ألبان» قبل «لب») */
+var G=[['فاكه','fruit'],['فواك','fruit'],['خضر','veg'],['خضار','veg'],['مكسر','nuts'],['مقرمش','crunch'],['تسالي','crunch'],['سناكس','crunch'],['شيبس','crunch'],['مشروب','drinks'],['عصير','drinks'],['عصائر','drinks'],['عصاير','drinks'],['بقال','grocery'],['البان','dairy'],['لبن','dairy'],['جبن','dairy'],['مخبوز','bakery'],['عيش','bakery'],['توابل','spices'],['بهار','spices'],['حلوي','sweets'],['منظف','clean'],['لب','nuts']];
+function guess(n){n=String(n||'').replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');for(var i=0;i<G.length;i++)if(n.indexOf(G[i][0])>-1)return G[i][1];return 'grocery'}
+/* مخزن واحد مخفي بكل الأيقونات (symbol) — الكروت والزخارف بتستخدمه بـ <use> بدل ما تكرّر المسارات */
+function sprite(){if(document.getElementById('tmi-sprite')||!document.body)return;
+  var h='<svg id="tmi-sprite" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>';
+  for(var i=0;i<K.length;i++)h+='<symbol id="tmi-'+K[i]+'" viewBox="0 0 64 64">'+P[K[i]]+'</symbol>';
+  var d=document.createElement('div');d.innerHTML=h+'</defs></svg>';document.body.insertBefore(d.firstChild,document.body.firstChild)}
+function use(k,c){if(!P[k])k='grocery';sprite();return '<svg class="tm-gi'+(c?' '+c:'')+'" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#tmi-'+k+'"/></svg>'}
+window.TMI={key:key,svg:svg,use:use,sprite:sprite,guess:guess,raw:function(k){return P[k]||''},labels:L,keys:K};
 })();
-/* ترولي ماركت فيرجن 68 */
+/* ترولي ماركت فيرجن 69 */

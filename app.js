@@ -262,7 +262,7 @@ function initFromData(data) {
     // جملة نطاق التوصيل بتتبني من «مناطق التوصيل» (مصدر واحد). تقدر تكتب جملة بإيدك في «نطاق التوصيل» لو عايز صياغة تانية
     if (!str(S['نطاق التوصيل']) && str(S['مناطق التوصيل'])) S['نطاق التوصيل'] = 'بنوصّل في ' + str(S['مناطق التوصيل']).split(/[،,\n]/).map(x => x.trim()).filter(Boolean).join(' و');
     sliderData = visibleRows(rowsOf('السلايدر')).filter(r => str(r['صورة']) || str(r['العنوان']) || str(r['الاسم'])).map(normT);   // صورة فاضية: الشريحة تظهر بالصورة الاحتياطية
-    quickLinksData = visibleRows(rowsOf('أقسام سريعة')).filter(r => str(r['الاسم'])).map(normT);
+    quickLinksData = visibleRows(rowsOf('أقسام سريعة')).filter(r => str(r['الاسم']) || str(r['يودّي على'])).map(normT);
     rowsOf('البنرات').filter(r => !isNo(r['ظاهر'])).forEach(r => { bannersData[str(r['مكان_البانر'])] = { img: str(r['صورة']), type: tgtOf(r).type, value: tgtOf(r).value, title: str(r['العنوان']), sub: str(r['العنوان الفرعي']), btn: str(r['نص الزر']) }; });
     catalogData = rowsOf('مجلة العروض').filter(r => (str(r['صورة']) || str(r['رقم_الصفحة'])) && !isNo(r['ظاهر']));
     bundlesData = rowsOf('باقات العروض').filter(r => str(r['الباقة']) && !isNo(r['ظاهر']) && num(r['سعر الباقة']) > 0);
@@ -519,7 +519,7 @@ function buildSlider() {
         const type = str(s['نوع الاستهداف']) || 'قسم', cat = str(s['القسم_المستهدف']), href = targetHref(type, cat);
         const ov = ovHTML(str(s['العنوان']), str(s['العنوان الفرعي']), str(s['نص الزر']));
         const badge = ov || ((cat && type === 'قسم' && !isNo(S['إظهار اسم القسم على السلايدر'])) ? `<div class="glass-badge">${esc(cat)}</div>` : '');
-        return `<div class="slide-item" data-i="${i}"${clone ? ' data-clone="1" aria-hidden="true"' : ''}${href ? ` data-href="${esc(href)}"` : ''}><img src="${esc(s['صورة'] || artSvg(1200, 600))}" alt="${esc(s['الاسم'] || '')}" draggable="false" decoding="async">${badge}</div>`;
+        return `<div class="slide-item" data-i="${i}"${clone ? ' data-clone="1" aria-hidden="true"' : ''}${href ? ` data-href="${esc(href)}"` : ''}><img src="${esc(s['صورة'] || artSvg(1200, 600, i))}" data-seed="${i}" alt="${esc(s['الاسم'] || '')}" draggable="false" decoding="async">${badge}</div>`;
     };
     const real = sliderData.map((s, i) => slideHTML(s, i, false)).join('');
     el.innerHTML = N > 1 ? slideHTML(sliderData[N - 1], N - 1, true) + real + slideHTML(sliderData[0], 0, true) : real;
@@ -592,62 +592,123 @@ function buildSlider() {
     requestAnimationFrame(() => { goTo(reals()[0], false); setDots(); });   // نبدأ على أول شريحة حقيقية (بعد النسخة)
 }
 
-/* ---------- أقسام سريعة: زي السلايدر (بتتحرك لوحدها قسم قسم ناحية الشمال بنفس اتجاه السلايدر، ودائرية من غير رجوع)، أول قسم على اليمين وتقدر تسحبها بإيدك ---------- */
+/* ---------- الأقسام السريعة: مربعات بصور من غير أسماء، شريط دائري بيلف لوحده ناحية الشمال (بنفس اتجاه السلايدر)، أول مربع على اليمين.
+   الشريط transform مش scroll: اللفّة متصلة من الاتجاهين (نسخ في الآخر بس)، وتتسحب بالماوس أو الصباع، وعجلة الماوس الأفقية، وأسهم على الكمبيوتر. بتقف لما الماوس عليها أو الزبون ماسكها وبتكمّل لوحدها بعد ثواني. ---------- */
+const PAGE_ICO = { 'الرئيسية': 'home', 'كل الأقسام': 'all', 'كل المنتجات': 'grocery', 'عروض اليوم': 'tag', 'الطلبات الجاهزة': 'box' };
+function qlArt(item) {   // مربع من غير صورة: أيقونة القسم أو الصفحة، أو صورة المنتج (لو الهدف منتج وله صورة)
+    const type = str(item['نوع الاستهداف']), v = str(item['القسم_المستهدف']);
+    if (type === 'قسم') return { k: PAGE_ICO[v] || catIconKey(v) };
+    if (type === 'منتج') { const p = allProducts.find(x => str(x['الاسم']) === v); return p ? { k: catIconKey(catOfP(p)), img: p.soldOut ? '' : str(p['صورة']) } : { k: 'grocery' }; }
+    return { k: 'grocery' };
+}
+const phIco = (k) => `<div class="ph-frame">${window.TMI ? TMI.use(k, 'ph-ic') : ''}</div>`;
 function renderQuickLinks() {
-    const c = $('quick-links-container');
-    if (!quickLinksData.length) { $('quick-wrap').style.display = 'none'; return; }
-    const mk = (item, clone) => {
-        const href = targetHref(item['نوع الاستهداف'], item['القسم_المستهدف']);
-        const off = (window.TM_DISABLED || []).includes(str(item['القسم_المستهدف']));
-        return `<a class="quick-link-item${off ? ' off' : ''}"${clone ? ' data-clone="1" aria-hidden="true" tabindex="-1"' : ''} ${href ? `href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener"' : ''}` : ''}><div class="quick-link-square"><img src="${esc(item['صورة'] || cartArt())}" alt="" draggable="false"></div><div class="quick-link-text">${esc(CATEGORIES.includes(str(item['الاسم'])) ? catLabel(str(item['الاسم'])) : item['الاسم'])}</div>${off ? '<em class="ql-off">غير متوفر حاليًا</em>' : ''}</a>`;
-    };
-    c.innerHTML = quickLinksData.map(i => mk(i, false)).join('');
+    const wrap = $('quick-wrap'), c = $('quick-links-container'), bPrev = $('ql-prev'), bNext = $('ql-next');
     if (c.__qlStop) c.__qlStop();
-    c.scrollLeft = 0;
-    if (isNo(S['تحريك الأقسام السريعة'])) return;
-    const gen = window.__qlGen = (window.__qlGen || 0) + 1, ac = new AbortController(), sg = { signal: ac.signal, passive: true };
-    c.__qlStop = () => { clearTimeout(idleT); cancelAnimationFrame(raf); ac.abort(); };
-    let idleT = 0, raf = 0, touching = false, pauseUntil = 0, P = 0, stepPx = 0;
-    requestAnimationFrame(() => {
+    const n = quickLinksData.length;
+    if (!n) { wrap.style.display = 'none'; return; }
+    wrap.style.display = '';
+    const mk = (item, i, clone) => {
+        const href = targetHref(item['نوع الاستهداف'], item['القسم_المستهدف']), a = qlArt(item);
+        const off = (window.TM_DISABLED || []).includes(str(item['القسم_المستهدف']));
+        const own = str(item['صورة']), img = own || a.img || '';
+        const nm = CATEGORIES.includes(str(item['الاسم'])) ? catLabel(str(item['الاسم'])) : str(item['الاسم']);
+        return `<a class="ql-tile${off ? ' off' : ''}${!own && a.img ? ' prod' : ''}" data-i="${i}" data-ico="${a.k}"${clone ? ' data-clone="1" aria-hidden="true" tabindex="-1"' : ''} aria-label="${esc(nm)}" title="${esc(nm)}" draggable="false"${href ? ` href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener"' : ''}` : ''}>${img ? `<img class="ql-img" src="${esc(img)}" alt="" draggable="false" decoding="async">` : phIco(a.k)}${off ? '<em class="ql-off">غير متوفر حاليًا</em>' : ''}</a>`;
+    };
+    c.innerHTML = `<div class="ql-track">${quickLinksData.map((q, i) => mk(q, i, false)).join('')}</div>`;
+    const track = c.firstChild, gen = window.__qlGen = (window.__qlGen || 0) + 1, ac = new AbortController(), sg = { signal: ac.signal };
+    let raf = 0, ro = null, P = 0, step = 0, speed = 0, off = 0, vel = 0, tween = null, pauseUntil = 0, hovering = false, dragging = false, blockClick = false, kClones = 0;
+    c.__qlStop = () => { cancelAnimationFrame(raf); ac.abort(); if (ro) ro.disconnect(); bPrev.hidden = bNext.hidden = true; };
+    const secPerTile = Math.max(0.4, num(S['مدة حركة الأقسام السريعة بالثواني']) || 2.0);
+    const auto = !isNo(S['تحريك الأقسام السريعة']), reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const apply = () => { track.style.transform = P ? `translate3d(${off}px,0,0)` : ''; };   // off موجبة = الشريط بيتزحلق يمين وبتظهر مربعات جديدة من الشمال
+    const wrapOff = () => { off = ((off % P) + P) % P; };
+    const pause = (ms) => { pauseUntil = Math.max(pauseUntil, Date.now() + ms); };
+    const setClones = (k) => {
+        if (k === kClones) return; kClones = k;
+        track.querySelectorAll('[data-clone]').forEach(x => x.remove());
+        if (k) track.insertAdjacentHTML('beforeend', Array.from({ length: k }, (_, i) => mk(quickLinksData[i % n], i % n, true)).join(''));
+    };
+    const layout = () => {                                   // بيتنادى لما الحجم يتغيّر أو الصفحة تظهر (الرئيسية ممكن تكون مخفية وقت الرسم)
         if (window.__qlGen !== gen || !c.isConnected) return;
-        const real = Array.from(c.children), n = real.length;
-        if (n < 2) return;
-        const a = real[0].getBoundingClientRect(), b = real[1].getBoundingClientRect();
-        stepPx = Math.abs(a.left - b.left);                                   // عرض القسم + المسافة
-        const full = Math.abs(real[0].getBoundingClientRect().left - real[n - 1].getBoundingClientRect().left) + stepPx;
-        if (!stepPx || full <= c.clientWidth + 4) return;                     // كلهم ظاهرين: مفيش داعي للحركة
-        const k = Math.ceil(c.clientWidth / stepPx) + 1;
-        c.insertAdjacentHTML('beforeend', Array.from({ length: k }, (_, i) => mk(quickLinksData[i % n], true)).join(''));
-        P = full;
-        const settle = () => {
-            if (window.__qlGen !== gen || touching) return;
-            if (-c.scrollLeft >= P - 1) { c.classList.add('anim'); c.scrollLeft += P; void c.offsetWidth; c.classList.remove('anim'); }   // قفزة فورية لنفس الصورة
-        };
-        c.addEventListener('scroll', () => { clearTimeout(idleT); idleT = setTimeout(settle, 110); }, sg);
-        c.addEventListener('touchstart', () => { touching = true; pauseUntil = Date.now() + 3000; }, sg);
-        const tEnd = () => { touching = false; pauseUntil = Date.now() + 3000; clearTimeout(idleT); idleT = setTimeout(settle, 160); };
-        c.addEventListener('touchend', tEnd, sg); c.addEventListener('touchcancel', tEnd, sg);
-        c.addEventListener('wheel', () => { pauseUntil = Date.now() + 3000; }, sg);
-        let hovering = false;
-        c.addEventListener('mouseenter', () => { if (matchMedia('(hover:hover)').matches) hovering = true; }, sg);
-        c.addEventListener('mouseleave', () => { hovering = false; pauseUntil = Date.now() + 800; }, sg);
-        /* حركة مستمرة بسرعة ثابتة (من غير وقوف): قسم واحد كل «مدة حركة الأقسام السريعة» ثانية، واللفّة دايرية */
-        const secPerTile = Math.max(0.4, num(S['مدة حركة الأقسام السريعة بالثواني']) || 2.4);
-        const speed = stepPx / secPerTile;                                    // بكسل في الثانية
-        const inView = () => { const r = c.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
-        const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let pos = 0, last = 0, synced = false;
-        const frame = (ts) => {
-            if (window.__qlGen !== gen || !c.isConnected) return;
-            raf = requestAnimationFrame(frame);
-            const dt = Math.min(0.1, (ts - (last || ts)) / 1000); last = ts;
-            if (reduce || document.hidden || !inView() || touching || hovering || Date.now() < pauseUntil) { synced = false; return; }
-            if (!synced) { pos = Math.max(0, -c.scrollLeft); synced = true; }   // كمّل من المكان اللي الزبون وقّف عنده
-            pos += speed * dt; if (pos >= P) pos -= P;
-            c.scrollLeft = -pos;
-        };
+        const vw = c.clientWidth, t0 = track.querySelector('.ql-tile');
+        if (!vw || !t0) return;
+        const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+        step = t0.offsetWidth + gap;
+        const full = n * step - gap;
+        if (full <= vw + 2) {                                // كلهم ظاهرين: ساكنين في النص من غير سحب
+            setClones(0); P = 0; off = 0; vel = 0; apply(); c.classList.add('still'); bPrev.hidden = bNext.hidden = true; return;
+        }
+        c.classList.remove('still');
+        setClones(Math.ceil(vw / step) + 1);
+        const old = P; P = n * step; speed = step / secPerTile;
+        if (old) off = off / old * P; wrapOff(); apply();    // لو المقاس اتغيّر نحافظ على نفس المكان
+        bPrev.hidden = bNext.hidden = false;
+    };
+    const inView = () => { const r = c.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0; };
+    let last = 0;
+    const frame = (ts) => {
+        if (window.__qlGen !== gen || !c.isConnected) return;
         raf = requestAnimationFrame(frame);
-    });
+        const dt = Math.min(0.1, (ts - (last || ts)) / 1000); last = ts;
+        if (!P || dragging) return;
+        if (tween) {
+            const p = Math.min(1, (ts - tween.t0) / tween.dur), e = 1 - Math.pow(1 - p, 3);
+            off = tween.from + (tween.to - tween.from) * e; wrapOff(); apply();
+            if (p >= 1) tween = null;
+        } else if (Math.abs(vel) > 10) {                     // كمّل بعد ما سيب السحب وهدّي تدريجي
+            off += vel * dt; vel *= Math.pow(0.02, dt); wrapOff(); apply();
+        } else if (auto && !reduce && !document.hidden && !hovering && Date.now() >= pauseUntil && inView()) {
+            off += speed * dt; wrapOff(); apply();
+        }
+    };
+    /* سحب: ماوس وصباع وقلم بنفس الكود. أقل من 6 بكسل = ضغطة عادية تفتح اللينك */
+    let pid = null, sx = 0, sOff = 0, moved = false, samples = [];
+    c.addEventListener('pointerdown', (e) => {
+        if (!P || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        pid = e.pointerId; sx = e.clientX; sOff = off; moved = false; vel = 0; tween = null; samples = [[e.timeStamp, e.clientX]]; pause(3000);
+    }, sg);
+    c.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pid) return;
+        const dx = e.clientX - sx;
+        if (!moved) { if (Math.abs(dx) < 6) return; moved = true; dragging = true; c.classList.add('drag'); try { c.setPointerCapture(pid); } catch (_) { } }
+        off = sOff + dx; wrapOff(); apply();   // الشريط بيمشي مع الإصبع/الماوس
+        samples.push([e.timeStamp, e.clientX]); if (samples.length > 6) samples.shift();
+    }, sg);
+    const up = (e) => {
+        if (e.pointerId !== pid) return;
+        pid = null; pause(3000);
+        if (!moved) return;
+        dragging = false; c.classList.remove('drag'); blockClick = true; setTimeout(() => { blockClick = false; }, 120);
+        const a = samples[0], b = samples[samples.length - 1], dt = (b[0] - a[0]) / 1000;
+        vel = e.type === 'pointerup' && dt > 0.01 && (e.timeStamp - b[0]) < 80 ? Math.max(-2500, Math.min(2500, (b[1] - a[1]) / dt)) : 0;
+    };
+    c.addEventListener('pointerup', up, sg); c.addEventListener('pointercancel', up, sg);
+    c.addEventListener('click', (e) => { if (blockClick) { e.preventDefault(); e.stopPropagation(); } }, { signal: ac.signal, capture: true });
+    c.addEventListener('dragstart', (e) => e.preventDefault(), sg);
+    c.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hovering = true; }, sg);
+    c.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hovering = false; pause(700); } }, sg);
+    c.addEventListener('wheel', (e) => {                      // سحبة أفقية بالتاتش باد أو Shift + العجلة. العجلة العادية بتنزّل الصفحة زي ما هي
+        if (!P) return;
+        let dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0);
+        if (!dx) return;
+        if (e.deltaMode === 1) dx *= 16;
+        e.preventDefault(); off -= dx; wrapOff(); apply(); vel = 0; tween = null; pause(3000);
+    }, { signal: ac.signal, passive: false });
+    c.addEventListener('scroll', () => { c.scrollLeft = 0; }, sg);   // المتصفح ممكن يحرّك الحاوية لوحده لما تركّز بالكيبورد: بنرجّعها ونتحكّم إحنا
+    c.addEventListener('focusin', (e) => {
+        const t = e.target.closest && e.target.closest('.ql-tile'); if (!t || !P) return;
+        const pos = (+t.dataset.i) * step, tw = t.offsetWidth, vw = c.clientWidth;
+        let d = 0; const rel = ((pos - off) % P + P) % P;    // مكان المربع من حافة اليمين المرئية
+        if (rel > P - tw) d = rel - P - 8; else if (rel + tw > vw) d = rel + tw - vw + 8;
+        if (d) { off += d; wrapOff(); apply(); }
+        pause(3000);
+    }, sg);
+    const go = (dir) => { if (!P) return; vel = 0; tween = { from: off, to: off + dir * step * 2, t0: performance.now(), dur: 480 }; pause(3500); };
+    bPrev.onclick = () => go(-1); bNext.onclick = () => go(1);
+    if ('ResizeObserver' in window) { ro = new ResizeObserver(() => layout()); ro.observe(c); } else window.addEventListener('resize', layout, sg);
+    layout();
+    raf = requestAnimationFrame(frame);
 }
 
 /* ---------- البنرات ---------- */
@@ -670,11 +731,11 @@ function targetHref(type, value) {
 }
 const ovHTML = (t, s2, b) => (t || s2 || b) ? `<div class="ban-ov">${t ? `<b>${esc(t)}</b>` : ''}${s2 ? `<span>${esc(s2)}</span>` : ''}${b ? `<em>${esc(b)}</em>` : ''}</div>` : '';
 function applyBanners() {
-    [['رئيسي_علوي', 'banner-top', 'sec-banner-top'], ['مقسم_يمين', 'banner-split1'], ['مقسم_يسار', 'banner-split2'], ['مقسم_يمين_2', 'banner-split3'], ['مقسم_يسار_2', 'banner-split4'], ['رئيسي_ثابت', 'banner-main', 'sec-banner-main']].forEach(([key, id, sec]) => {
+    [['رئيسي_علوي', 'banner-top', 'sec-banner-top'], ['مقسم_يمين', 'banner-split1'], ['مقسم_يسار', 'banner-split2'], ['مقسم_يمين_2', 'banner-split3'], ['مقسم_يسار_2', 'banner-split4'], ['رئيسي_ثابت', 'banner-main', 'sec-banner-main']].forEach(([key, id, sec], bi) => {
         const a = $(id), b = bannersData[key], holder = sec ? $(sec) : a.parentElement;
         if (key === 'رئيسي_ثابت' && isNo(S['إظهار البنر السفلي'])) { holder.style.display = 'none'; return; }
         if (!b || (!b.img && !b.title && !b.sub && !b.btn && !b.value) || (window.__tmAlive && !window.__tmAlive(b.type, b.value))) { holder.style.display = 'none'; return; }
-        a.querySelector('img').src = b.img || artSvg(1200, 600); a.insertAdjacentHTML('beforeend', ovHTML(b.title, b.sub, b.btn));
+        { const bim = a.querySelector('img'); bim.dataset.seed = bi + 3; bim.src = b.img || artSvg(1200, 600, bi + 3); } a.insertAdjacentHTML('beforeend', ovHTML(b.title, b.sub, b.btn));
         let href = targetHref(b.type, b.value);
         if (href) { a.setAttribute('href', href); a.style.cursor = 'pointer'; if (/^https?:/.test(href)) a.setAttribute('target', '_blank'); }
     });
@@ -709,7 +770,7 @@ function renderCatalog() {
     const rows = catalogData.slice().sort((a, b) => num(a['رقم_الصفحة']) - num(b['رقم_الصفحة']));
     c.innerHTML = `<div class="mag2">
         <div class="section-header sh-offer" data-pt="1">${TMI.svg('tag','fx-cico-i')}<h3>${esc(str(S['اسم صفحة المجلة']) || 'العروض')}</h3></div>
-        <div class="mag-stack">${rows.map((p, i) => `<figure class="mag2-page"><img src="${esc(p['صورة'] || artSvg(800, 1130))}" alt="صفحة ${i + 1}" data-action="lightbox" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async"></figure>`).join('')}</div>
+        <div class="mag-stack">${rows.map((p, i) => `<figure class="mag2-page"><img src="${esc(p['صورة'] || artSvg(800, 1130, i))}" data-seed="${i}" alt="صفحة ${i + 1}" data-action="lightbox" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async"></figure>`).join('')}</div>
     </div>` + bh;
 }
 
@@ -769,7 +830,7 @@ function readyCardHTML(g, i, gi) {
     const calc = x.prep > 0 ? `<p class="rd-calc"><span>سعر المنتج <b>${fmt(x.raw)}</b></span><span>سعر ${pn} <b>${fmt(x.prep)}</b></span>${multi ? `<span>الإجمالي <b>${fmt(x.price)} ${c}</b></span>` : ''}</p>` : '';
     const eta = x.eta ? `<p class="rd-eta"><i class="fas fa-clock" aria-hidden="true"></i><span>مدة التجهيز</span><b>${esc(x.eta)}</b></p>` : '';
     return `<div class="product-card rd-card${inCart ? ' in-cart' : ''}" data-g="${gi}" data-name="${esc(x.name)}" data-sku="${esc(x.sku)}" data-price="${x.price}" data-variant="${esc(x.variant)}" data-frac="1">`
-        + `<div class="pimg rd-img"><div class="in-cart-badge"><i class="fas fa-check"></i> مضاف</div>${x.badge ? `<span class="rd-badge">${esc(x.badge)}</span>` : ''}<img class="rd-photo" src="${esc(img || artSvg(1200, 900))}" alt="${esc(title + (multi ? ' ' + x.type : ''))}" loading="lazy" decoding="async"></div>`
+        + `<div class="pimg rd-img"><div class="in-cart-badge"><i class="fas fa-check"></i> مضاف</div>${x.badge ? `<span class="rd-badge">${esc(x.badge)}</span>` : ''}<img class="rd-photo" src="${esc(img || artSvg(1200, 900, gi))}" data-seed="${gi}" alt="${esc(title + (multi ? ' ' + x.type : ''))}" loading="lazy" decoding="async"></div>`
         + `<div class="rd-body"><h3 class="rd-title">${esc(title)}</h3>${types}${x.desc ? `<p class="rd-text">${esc(x.desc)}</p>` : ''}${calc}${eta}</div>`
         + `<div class="rd-qlbl">الكمية بالكيلو</div>`
         + `<div class="rd-actions"><div class="qty-controls"><button class="qty-btn" data-q="1" aria-label="زيادة">+</button><input type="number" class="qty-input" value="1" step="any" readonly><button class="qty-btn" data-q="-1" aria-label="نقص">-</button></div><button class="add-to-cart-btn">${esc(str(S['نص زر إضافة للسلة']) || 'إضافة للسلة')}</button></div></div>`;
@@ -808,12 +869,22 @@ function priceInfo(p, vn) {
 }
 const SEC_COLORS = { 'برتقالي': '#DE5718', 'بني': '#5A3114' };
 const CAT_PALETTE = ['#DE5718', '#DE5718', '#DE5718', '#DE5718'];
-function catColorOf(p) {
-    const cat = str(p['القسم']) || str((allProducts.find(x => str(x['الاسم']) === str(p['الاسم'])) || {})['القسم']);
+const catOfP = (p) => str(p['القسم']) || str((allProducts.find(x => str(x['الاسم']) === str(p['الاسم'])) || {})['القسم']);
+function catColorOf(p, cat) {
     const m = catMeta[cat] || {};
     if (/^#[0-9a-f]{3,8}$/i.test(m.color || '')) return m.color;
     const i = CATEGORIES.indexOf(cat);
     return i < 0 ? '' : CAT_PALETTE[i % CAT_PALETTE.length];
+}
+/* أيقونة القسم (icons.js): اللي مكتوبة في «إدارة الأقسام» عمود «أيقونة»، ولو فاضية أو اسم FontAwesome بنخمّنها من اسم القسم */
+const catIconKey = (cat) => { const T = window.TMI; if (!T) return 'grocery'; return T.key(str((catMeta[cat] || {}).icon)) || T.guess(cat); };
+/* منتج من غير صورة (أو صورته وقعت): إطار برتقالي/بني بأيقونة قسمه في النص */
+const phHTML = (k, name) => `<div class="product-img ph-frame" role="img" aria-label="${esc(name)}">${window.TMI ? TMI.use(k, 'ph-ic') : ''}</div>`;
+function setCardImg(card, src) {
+    const cur = card.querySelector('.product-img'); if (!cur) return;
+    if (!src) { if (cur.tagName === 'IMG') cur.outerHTML = phHTML(card.dataset.ico, card.dataset.name); return; }
+    if (cur.tagName === 'IMG') { if (cur.getAttribute('src') !== src) { delete cur.dataset.fb; cur.src = src; } return; }
+    const im = document.createElement('img'); im.className = 'product-img'; im.alt = card.dataset.name || ''; im.decoding = 'async'; im.src = src; cur.replaceWith(im);
 }
 const priceHtml = (price, oldP, hasOffer) => { const c = esc(cur()); return hasOffer ? `<span class="new-price">${fmt(price)} ${c}</span> <span class="old-price">${fmt(oldP)} ${c}</span>` : `<span class="new-price">${fmt(price)} ${c}</span>`; };
 function productHTML(p) {
@@ -822,15 +893,15 @@ function productHTML(p) {
     const priceHTML = priceHtml(price, oldP, hasOffer);
     const noImg = !!p.soldOut;   // غير متوفر: صورته ما بتتحملش ولا بتتخزن، بنستخدم الصورة الافتراضية بس
     const vInfo = variantsOf(p).map(v => Object.assign({ n: v.n, i: noImg ? '' : (v.i || '') }, priceInfo(p, v.n))), variants = vInfo.map(v => v.n);
-    const mainImg = (noImg ? '' : str(p['صورة'])) || str(S['صورة المنتج الافتراضية']) || cartArt();
+    const mainImg = (noImg ? '' : str(p['صورة'])) || str(S['صورة المنتج الافتراضية']);   // فاضية = إطار بأيقونة القسم
     const firstImg = (vInfo[0] && vInfo[0].i) || mainImg;   // نوع 1 هو الافتراضي: لو ليه صورة بتظهر من الأول
     const multi = new Set(vInfo.map(v => v.price)).size > 1;   // لو الأسعار مختلفة نكتب السعر جنب كل نوع في القايمة
     const variantHTML = variants.length ? `<div class="custom-select-wrapper"><div class="custom-select-display"><span>${esc(variants[0])}</span></div><div class="custom-select-options">${vInfo.map(v => `<div class="custom-option" data-v="${esc(v.n)}" data-pr="${v.price}" data-op="${v.hasOffer ? v.oldP : ''}" data-pct="${v.pct}"${v.i ? ` data-img="${esc(v.i)}"` : ''}>${esc(v.n)}${multi ? ` <small>— ${fmt(v.price)} ${c}</small>` : ''}</div>`).join('')}</div></div>` : '';
     const sold = !!p.soldOut;
     const badge = (hasOffer ? `<div class="discount-badge">خصم ${pct}%</div>` : '') + (str(p['شارة']) ? `<div class="discount-badge tag-badge${hasOffer ? '' : ' tag-solo'}">${esc(p['شارة'])}</div>` : '');
-    const cc = catColorOf(p);
+    const cat = catOfP(p), cc = catColorOf(p, cat), ico = catIconKey(cat);
     const inCart = cart.some(i => (i.sku || i.base) === p.sku);
-    return `<div class="product-card${sold ? ' sold-out' : ''}${inCart ? ' in-cart' : ''}"${cc ? ` style="--cc:${esc(cc)}"` : ''} data-name="${esc(p['الاسم'])}" data-sku="${esc(p.sku || p['الاسم'])}" data-price="${price}" data-variant="${esc(variants[0] || '')}" data-frac="${fracOf(p) ? 1 : 0}" data-img0="${esc(mainImg)}"><div class="pimg">${badge}<div class="in-cart-badge"><i class="fas fa-check"></i> مضاف</div><img src="${esc(firstImg)}" class="product-img" alt="${esc(p['الاسم'])}" loading="lazy" decoding="async"></div><div class="product-title">${esc(p['الاسم'])}</div>${variantHTML}<div class="price-container">${priceHTML}${variants.length ? '' : ' / ' + esc(p['الوحدة'] || 'وحدة')}</div><div class="card-actions"><div class="qty-controls"><button class="qty-btn" data-q="1" aria-label="زيادة">+</button><input type="number" class="qty-input" value="1" step="any" readonly><button class="qty-btn" data-q="-1" aria-label="نقص">-</button></div><button class="add-to-cart-btn"${sold ? ' disabled' : ''}>${sold ? 'غير متوفر' : esc(str(S['نص زر إضافة للسلة']) || 'إضافة للسلة')}</button></div></div>`;
+    return `<div class="product-card${sold ? ' sold-out' : ''}${inCart ? ' in-cart' : ''}"${cc ? ` style="--cc:${esc(cc)}"` : ''} data-name="${esc(p['الاسم'])}" data-sku="${esc(p.sku || p['الاسم'])}" data-price="${price}" data-variant="${esc(variants[0] || '')}" data-frac="${fracOf(p) ? 1 : 0}" data-ico="${ico}" data-img0="${esc(mainImg)}"><div class="pimg">${badge}<div class="in-cart-badge"><i class="fas fa-check"></i> مضاف</div>${firstImg ? `<img src="${esc(firstImg)}" class="product-img" alt="${esc(p['الاسم'])}" loading="lazy" decoding="async">` : phHTML(ico, p['الاسم'])}</div><div class="product-title">${esc(p['الاسم'])}</div>${variantHTML}<div class="price-container">${priceHTML}${variants.length ? '' : ' / ' + esc(p['الوحدة'] || 'وحدة')}</div><div class="card-actions"><div class="qty-controls"><button class="qty-btn" data-q="1" aria-label="زيادة">+</button><input type="number" class="qty-input" value="1" step="any" readonly><button class="qty-btn" data-q="-1" aria-label="نقص">-</button></div><button class="add-to-cart-btn"${sold ? ' disabled' : ''}>${sold ? 'غير متوفر' : esc(str(S['نص زر إضافة للسلة']) || 'إضافة للسلة')}</button></div></div>`;
 }
 const gridHTML = (list) => `<div class="products-grid">${list.map(productHTML).join('')}</div>`;
 function sorted(list) {
@@ -1362,7 +1433,7 @@ async function checkout() {
     if (mode === 'share') offerInvoice(getHist()[0], { text: m });
 }
 
-window.TM={get route(){return currentRoute},get user(){return getUser()},get S(){return S},get products(){return allProducts},get offers(){return allOffers},get cats(){return CATEGORIES},get catMeta(){return catMeta},navigate:(r)=>navigate(r),catLabel:(c)=>catLabel(c),get cart(){return cart},totals:()=>totals(),cur:()=>cur(),fmt:(n)=>fmt(n),priceInfo:(p)=>priceInfo(p),phone:()=>getCleanPhone(S['رقم الواتساب']),cleanPhone:(r)=>getCleanPhone(r),get hiddenPages(){return Array.from(HIDDEN_PAGES)},art:(w,h)=>artSvg(w,h),hrefOf:(k,x)=>{const t=tgtOf({'يودّي على':k,'منتج أو رابط':x});return targetHref(t.type,t.value)},toast:(m)=>toast(String(m).slice(0,120)),copy:(t)=>copyText(String(t)),clear(){cart=[];saveCart();updateCartUI()}};
+window.TM={get route(){return currentRoute},get user(){return getUser()},get S(){return S},get products(){return allProducts},get offers(){return allOffers},get cats(){return CATEGORIES},get catMeta(){return catMeta},navigate:(r)=>navigate(r),catLabel:(c)=>catLabel(c),get cart(){return cart},totals:()=>totals(),cur:()=>cur(),fmt:(n)=>fmt(n),priceInfo:(p)=>priceInfo(p),phone:()=>getCleanPhone(S['رقم الواتساب']),cleanPhone:(r)=>getCleanPhone(r),get hiddenPages(){return Array.from(HIDDEN_PAGES)},art:(w,h,sd)=>artSvg(w,h,sd),hrefOf:(k,x)=>{const t=tgtOf({'يودّي على':k,'منتج أو رابط':x});return targetHref(t.type,t.value)},toast:(m)=>toast(String(m).slice(0,120)),copy:(t)=>copyText(String(t)),clear(){cart=[];saveCart();updateCartUI()}};
 
 /* ---------- الأحداث (تفويض واحد لكل الصفحة) ---------- */
 document.addEventListener('click', (e) => {
@@ -1378,8 +1449,7 @@ document.addEventListener('click', (e) => {
     if (opt) {
         const card = opt.closest('.product-card'); card.dataset.variant = opt.dataset.v;
         card.querySelector('.custom-select-display span').textContent = opt.dataset.v;
-        const pim = card.querySelector('.product-img'), want = opt.dataset.img || card.dataset.img0;   // صورة النوع بتتحمّل دلوقتي بس (مش قبل كده)
-        if (pim && want && pim.getAttribute('src') !== want) { delete pim.dataset.fb; pim.src = want; }
+        setCardImg(card, opt.dataset.img || card.dataset.img0);   // صورة النوع بتتحمّل دلوقتي بس (مش قبل كده)، ولو مفيش صورة بيرجع إطار الأيقونة
         if (opt.dataset.pr) {                                   // السعر بيتغيّر مع النوع
             const pr = num(opt.dataset.pr), op = num(opt.dataset.op), pct = opt.dataset.pct, pc = card.querySelector('.price-container');
             card.dataset.price = pr;
@@ -1437,11 +1507,35 @@ $('search-input').addEventListener('input', () => { clearTimeout(searchT); searc
 $('sort-select').addEventListener('change', (e) => { sortMode = e.target.value; const p = String(currentRoute).split('/'); renderCategories(p[1] || 'الكل'); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlays(); });
 // صورة بديلة لأي صورة لا تعمل
-/* صورة مش موجودة (خانة فاضية أو مسار غلط أو الملف ما اترفعش): الكود بيرسم بديل مكانها. المنتجات والأقسام السريعة = سلة، السلايدر والبنرات والمجلة والجاهز = خلفية بألوان الموقع بنفس مقاس الصورة المطلوبة.
-   «صورة المنتج الافتراضية» في الإعدادات لو اتكتبت بتظهر قبل السلة. الهيرو بيتعامل معاه fx.js (بيترسم بالكود لو صورته مش موجودة). */
-const artSvg = (w, h) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="g" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DE5718"/><stop offset="1" stop-color="#5A3114"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="${w * .22}" cy="${h * .5}" r="${Math.min(w, h) * .42}" fill="#fff" opacity=".07"/><circle cx="${w * .88}" cy="${h * .95}" r="${Math.min(w, h) * .45}" fill="#fff" opacity=".05"/></svg>`);
-const cartArt = () => (window.tmFallbackSrc && window.tmFallbackSrc()) || PLACEHOLDER;   // سلة الموقع المرسومة بالكود (fx.js)
-const slot = (i) => {   // مكان الصورة ← مقاس الخلفية المرسومة (null = سلة)
+/* صورة مش موجودة (خانة فاضية أو مسار غلط أو الملف ما اترفعش): الكود بيرسم بديل مكانها.
+   المنتجات = إطار برتقالي/بني بأيقونة القسم (phHTML). السلايدر والبنرات والمجلة والجاهز والهيرو = خلفية بألوان الموقع مزخرفة بأيقونات الأقسام بنفس مقاس الصورة المطلوبة (artSvg).
+   «صورة المنتج الافتراضية» في الإعدادات لو اتكتبت بتظهر قبل إطار الأيقونة. الهيرو بيتعامل معاه fx.js (بيترسم بالكود لو صورته مش موجودة). */
+const artCache = {};
+function artIcons() {   // أيقونات أقسام الموقع الفعلية (لو أقل من 8 بنكمّلها من الأساسية)
+    const ks = [];
+    CATEGORIES.forEach(c => { const k = catIconKey(c); if (ks.indexOf(k) < 0) ks.push(k); });
+    ['fruit', 'veg', 'nuts', 'crunch', 'drinks', 'dairy', 'bakery', 'spices', 'sweets', 'clean'].forEach(k => { if (ks.length < 8 && ks.indexOf(k) < 0) ks.push(k); });
+    return ks;
+}
+/* خلفية w×h: تدرّج برتقالي→بني + دوائر + أيقونات الأقسام مبعثرة ومايلة بشفافية خفيفة. «seed» بيغيّر التوزيع عشان كل بانر/شريحة ما يطلعوش نسخة من بعض. الأيقونات بتتعرّف مرة واحدة (defs) وبتتكرّر بـ use فالحجم يفضل صغير. */
+function artSvg(w, h, seed) {
+    seed = (seed | 0) || 0;
+    const ks = artIcons(), key = [w, h, seed, ks.join()].join('|');
+    if (artCache[key]) return artCache[key];
+    let a = ((w * 73856093) ^ (h * 19349663) ^ ((seed + 1) * 83492791)) >>> 0;
+    const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const rot = seed % ks.length, pick = ks.slice(rot).concat(ks.slice(0, rot)).slice(0, 5);
+    const T = window.TMI, defs = T ? pick.map((k, n) => `<g id="i${n}">${T.raw(k)}</g>`).join('') : '';
+    const m = Math.min(w, h), cell = m * .34, sp = cell * 1.35;
+    let uses = '', n = 0;
+    if (T) for (let r = 0; r * sp - sp / 2 < h; r++) for (let c = 0; c * sp - sp / 2 < w; c++) {
+        const s = cell * (.72 + rnd() * .3) / 64, x = c * sp - sp / 2 + (r % 2 ? sp / 2 : 0) + (rnd() - .5) * sp * .25, y = r * sp - sp / 2 + (rnd() - .5) * sp * .25, d = (rnd() - .5) * 52;
+        uses += `<use href="#i${n++ % pick.length}" transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) rotate(${d.toFixed(0)} ${(32 * s).toFixed(0)} ${(32 * s).toFixed(0)}) scale(${s.toFixed(3)})" opacity="${(.09 + rnd() * .07).toFixed(2)}"/>`;
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="g" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DE5718"/><stop offset="1" stop-color="#5A3114"/></linearGradient>${defs}</defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="${w * .22}" cy="${h * .5}" r="${m * .42}" fill="#fff" opacity=".07"/><circle cx="${w * .88}" cy="${h * .95}" r="${m * .45}" fill="#fff" opacity=".05"/><g fill="#F4F1E9">${uses}</g></svg>`;
+    return (artCache[key] = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg));
+}
+const slot = (i) => {   // مكان الصورة ← مقاس الخلفية المرسومة (null = مش مكان معروف)
     if (i.closest('.slide-item')) return [1200, 600];
     if (i.closest('.banner-link')) return [1200, 600];
     if (i.closest('.mag2')) return [800, 1130];
@@ -1451,16 +1545,20 @@ const slot = (i) => {   // مكان الصورة ← مقاس الخلفية ا�
 document.addEventListener('error', (e) => {
     const i = e.target; if (!i || i.tagName !== 'IMG' || i.src === PLACEHOLDER || !i.closest) return;
     if (i.closest('.fx-hero')) return;
+    if (i.classList.contains('ql-img')) { const t = i.closest('.ql-tile'); if (t) { i.outerHTML = phIco(t.dataset.ico); return; } }   // صورة مربع سريع وقعت: أيقونته
+    const card = i.classList.contains('product-img') ? i.closest('.product-card') : null;
+    if (card) {   // صورة منتج وقعت: الافتراضية من الإعدادات (لو متكتبة) وبعدها إطار أيقونة القسم
+        const d = str(S['صورة المنتج الافتراضية']);
+        if (d && !i.dataset.fb && !i.src.endsWith(d)) { i.dataset.fb = 1; i.src = d; return; }
+        i.outerHTML = phHTML(card.dataset.ico, card.dataset.name); return;
+    }
     const n = +i.dataset.fb || 0; if (n > 1) return;
     i.dataset.fb = n + 1;
     const art = slot(i);
-    if (art) { i.src = artSvg(art[0], art[1]); return; }
-    const d = i.closest('.product-card') ? str(S['صورة المنتج الافتراضية']) : '';
-    if (n === 0 && d && !i.src.endsWith(d)) { i.src = d; return; }
-    i.src = cartArt();
+    i.src = art ? artSvg(art[0], art[1], i.dataset.seed) : artSvg(400, 400);
 }, true);
 
 document.addEventListener('DOMContentLoaded', () => { loadExcelData(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 })();
-/* ترولي ماركت فيرجن 68 */
+/* ترولي ماركت فيرجن 69 */

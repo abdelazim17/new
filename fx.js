@@ -22,9 +22,7 @@ function vids(scope){(scope||document).querySelectorAll('img[src$=".mp4"],img[sr
 
 /* 3) hero — supermarket style */
 var COL=['#DE5718','#DE5718','#DE5718','#DE5718','#DE5718','#9C3B12'];
-/* اختيار الأيقونة من اسم القسم لو خانة «أيقونة» فاضية: الاسم بيتوحّد الأول (أ/إ/آ=ا، ة=ه، ى=ي) والأطول والأدق قبل الأقصر («ألبان» قبل «لب») */
-var ICON=[['فاكه','fruit'],['فواك','fruit'],['خضر','veg'],['خضار','veg'],['مكسر','nuts'],['مقرمش','crunch'],['تسالي','crunch'],['سناكس','crunch'],['شيبس','crunch'],['مشروب','drinks'],['عصير','drinks'],['عصائر','drinks'],['عصاير','drinks'],['بقال','grocery'],['البان','dairy'],['لبن','dairy'],['جبن','dairy'],['مخبوز','bakery'],['عيش','bakery'],['توابل','spices'],['بهار','spices'],['حلوي','sweets'],['منظف','clean'],['لب','nuts']];
-function icon(n){n=String(n||'').replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');for(var i=0;i<ICON.length;i++)if(n.indexOf(ICON[i][0])>-1)return ICON[i][1];return 'grocery'}
+function icon(n){return window.TMI?TMI.guess(n):'grocery'}
 function hero(){
   var home=document.getElementById('page-home');if(!home||home.querySelector('.fx-hero')||!yes('إظهار الهيرو'))return;
   if(!window.TM||!TM.cats.length)return;
@@ -213,4 +211,4 @@ function boot(){fitLogo();arm();vids();hero();capsule();tick();mo.observe(docume
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 var n=0,iv=setInterval(function(){hero();capsule();heads();cartExtras();paint();offers();themeSet();palette();payInit();footer();searchChips();viewFix();arm();vids();tick();if(++n>40)clearInterval(iv)},500);
 })();
-/* ترولي ماركت فيرجن 68 */
+/* ترولي ماركت فيرجن 69 */
