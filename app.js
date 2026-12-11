@@ -1561,4 +1561,4 @@ document.addEventListener('error', (e) => {
 document.addEventListener('DOMContentLoaded', () => { loadExcelData(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 })();
-/* ترولي ماركت فيرجن 69 */
+/* ترولي ماركت فيرجن 70 */

@@ -1,7 +1,7 @@
 /* Trolley Market — effects layer. Safe: if anything fails, the site works as before. */
 (function(){
 'use strict';
-if(!window.TMI)window.TMI={key:function(){return ''},svg:function(){return ''},labels:{},keys:[]};
+if(!window.TMI)window.TMI={key:function(){return ''},svg:function(){return ''},use:function(){return ''},sprite:function(){},guess:function(){return 'grocery'},raw:function(){return ''},labels:{},keys:[]};
 var root=document.documentElement,PAGES={'page-home':'HOME','page-categories':'CATEGORIES','page-catalog':'OFFERS','page-ready':'READY'};
 var SEL='.product-card,.section-header,.static-banner,.split-banners,.swipe-slider-container,.catalog-page,.category-filter-bar';
 function yes(k){try{return TM.S[k]!=='لا'}catch(e){return true}}
@@ -211,4 +211,4 @@ function boot(){fitLogo();arm();vids();hero();capsule();tick();mo.observe(docume
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 var n=0,iv=setInterval(function(){hero();capsule();heads();cartExtras();paint();offers();themeSet();palette();payInit();footer();searchChips();viewFix();arm();vids();tick();if(++n>40)clearInterval(iv)},500);
 })();
-/* ترولي ماركت فيرجن 69 */
+/* ترولي ماركت فيرجن 70 */
