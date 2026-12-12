@@ -89,7 +89,7 @@ function sanitizeData(data) {
         }
     }));
 }
-const ORDER_API =/^https:\/\/script\.google\.com\//;
+const ORDER_API = /^https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec\/?$/;   // رابط Web App الحقيقي بس (/macros/s/…/exec)
 function getOrderApiUrl() { const u = str(S['رابط تسجيل الطلبات']); return ORDER_API.test(u) ? u : ''; }
 function getCleanPhone(raw) {
     let c = str(raw).replace(/[+\-\s()]/g, '');
@@ -993,7 +993,7 @@ let cart = [];
 try {
     const raw = JSON.parse(ls.get('cart_v2'));
     cart = (Array.isArray(raw) ? raw : []).filter(i => i && typeof i.name === 'string' && typeof i.key === 'string' && Number.isFinite(+i.price) && +i.price >= 0 && +i.qty >= 0.25 && Number.isInteger(+i.qty * 4))
-        .slice(0, 100).map(i => ({ key: String(i.key).slice(0, 200), base: String(i.base || i.name).slice(0, 200), sku: String(i.sku || i.base || i.name).slice(0, 220), variant: String(i.variant || '').slice(0, 100), name: i.name.slice(0, 250), price: +i.price, qty: Math.min(99, +i.qty), f: i.f ? 1 : 0 }));
+        .slice(0, 100).map(i => ({ key: String(i.key).slice(0, 700), base: String(i.base || i.name).slice(0, 200), sku: String(i.sku || i.base || i.name).slice(0, 220), variant: String(i.variant || '').slice(0, /^باقة/.test(String(i.base || i.name)) ? 500 : 100), name: i.name.slice(0, 600), price: +i.price, qty: Math.min(99, +i.qty), f: i.f ? 1 : 0 }));
 } catch (e) { cart = []; }
 const saveCart = () => ls.set('cart_v2', JSON.stringify(cart));
 const fracOf = (p) => str(p['الوحدة']) === 'كيلو' && !variantsOf(p).length;   // كيلو من غير أنواع = بيمشي ¼ ½ 1 1½
@@ -1125,7 +1125,7 @@ const getHist = () => {
         return h.filter(x => x && typeof x === 'object' && Array.isArray(x.items)).slice(0, 10).map(x => ({
             no: S1(x.no, 40), ts: S1(x.ts, 40), phone: S1(x.phone, 20), name: S1(x.name, 120), address: S1(x.address, 300), landmark: S1(x.landmark, 200), payment: S1(x.payment, 80),
             sub: N1(x.sub, 0), delivery: N1(x.delivery, 0), dm: S1(x.dm, 40), total: N1(x.total, 0),
-            items: x.items.filter(i => i && typeof i === 'object').slice(0, 100).map(i => ({ name: S1(i.name, 250), sku: S1(i.sku, 220), variant: S1(i.variant, 100), qty: N1(i.qty, 1), price: N1(i.price, 0) }))
+            items: x.items.filter(i => i && typeof i === 'object').slice(0, 100).map(i => ({ name: S1(i.name, 250), sku: S1(i.sku, 220), variant: S1(i.variant, /^باقة/.test(S1(i.name, 20)) ? 500 : 100), qty: N1(i.qty, 1), price: N1(i.price, 0) }))
         }));
     } catch (e) { return []; }
 };
@@ -1561,4 +1561,4 @@ document.addEventListener('error', (e) => {
 document.addEventListener('DOMContentLoaded', () => { loadExcelData(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 })();
-/* ترولي ماركت فيرجن 70 */
+/* ترولي ماركت فيرجن 71 */

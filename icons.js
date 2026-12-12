@@ -38,4 +38,4 @@ function sprite(){if(document.getElementById('tmi-sprite')||!document.body)retur
 function use(k,c){if(!P[k])k='grocery';sprite();return '<svg class="tm-gi'+(c?' '+c:'')+'" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#tmi-'+k+'"/></svg>'}
 window.TMI={key:key,svg:svg,use:use,sprite:sprite,guess:guess,raw:function(k){return P[k]||''},labels:L,keys:K};
 })();
-/* ترولي ماركت فيرجن 70 */
+/* ترولي ماركت فيرجن 71 */

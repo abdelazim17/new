@@ -28,8 +28,8 @@ function hero(){
   if(!window.TM||!TM.cats.length)return;
   var h=document.createElement('section');h.className='fx-hero fx-hero-img';
   var dsk=S_('صورة الهيرو',''),mob=S_('صورة الهيرو (موبايل)',''),lnk=(window.TM&&TM.hrefOf&&TM.hrefOf(S_('الهيرو يودّي على','كل الأقسام'),S_('الهيرو: منتج أو رابط','')))||'#categories';
-  h.innerHTML='<a class="fx-hero-link" href="'+lnk.replace(/"/g,'')+'"><picture><source media="(max-width:700px)"><img alt="ترولي ماركت" decoding="async" fetchpriority="high"></picture></a>';
-  var lk=h.querySelector('a'),pic=h.querySelector('picture'),im=pic.querySelector('img'),so=pic.querySelector('source');
+  h.innerHTML='<a class="fx-hero-link"><picture><source media="(max-width:700px)"><img alt="ترولي ماركت" decoding="async" fetchpriority="high"></picture></a>';
+  var lk=h.querySelector('a');lk.setAttribute('href',lnk);var pic=h.querySelector('picture'),im=pic.querySelector('img'),so=pic.querySelector('source');
   var A=(window.TM&&TM.art)||function(){return ''};
   /* مفيش صورة هيرو (أو ملفها مش موجود): الكود بيرسم هيرو بألوان الموقع واسمه (نفس المقاس: 16:9 كمبيوتر و4:5 موبايل) */
   function drawn(){
@@ -211,4 +211,4 @@ function boot(){fitLogo();arm();vids();hero();capsule();tick();mo.observe(docume
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 var n=0,iv=setInterval(function(){hero();capsule();heads();cartExtras();paint();offers();themeSet();palette();payInit();footer();searchChips();viewFix();arm();vids();tick();if(++n>40)clearInterval(iv)},500);
 })();
-/* ترولي ماركت فيرجن 70 */
+/* ترولي ماركت فيرجن 71 */
